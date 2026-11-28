@@ -2289,3 +2289,159 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
   .printnote b { color: #0c1a2b; font-weight: 700; }
   body:not(.print-short) .printnote .pn-s { display: none; }
 }
+
+/* ===== (2026-11-28) 포트폴리오 본판의 마우스 오버 효과 · 디자인 점검 손질을 프리랜서판에도 — 본인 「포트폴리오 내에 마우스 오버 효과나 페이지네이션 등 업데이트 된 내용들 비슷하게 적용」 =====
+   아래 세 블록(FX · 디자인 점검 손질 · 맞춤 화살표)은 본판 assets/style.css origin/main fea3d56 맨 끝에서 그대로 옮겼다(서비스 · 문의 단추 두 칸만 더함). 그리는 곳 assets/fx.js · CLAUDE.md 5-3 */
+/* ===== (2026-11-23) FX — 모션 · 시각 효과 (본인 「웹디자인 스킬 · 툴 보강 — 모션 그래픽 · 삐까뻔쩍한 것들로 퀄리티를 확」) =====
+   그리는 곳 assets/fx.js · 규칙 CLAUDE.md 5-8 · .claude/skills/web-motion/SKILL.md · 점검 .claude/skills/web-motion/scripts/fx-audit.js
+   모두 html.fx-on 아래에서만 — 스크립트가 꺼지거나 ?fx=0 이면 예전 화면 그대로. 배치를 바꾸지 않는다(transform · opacity · 덧그림만).
+   색 토큰 --fx-a1~3 은 첫 화면 빛(라이트는 밝은 파스텔 — 바탕보다 어두워지지 않아 글자 대비가 거의 그대로, 다크는 낮은 투명도),
+   --fx-a-max = 빛 최대 투명도 · --fx-a-text = 소개 글자 자리에서 곱하는 값(대비 4.5:1 — fx-audit 대비 점검으로 정한 값).
+   (같은 날 둘째 — 설치한 디자인 기준 web-design-guidelines · Taste 에 맞춰) 보라 · 라벤더를 뺐다(강조색 코발트 · 하늘 · 청록만 — 「보라 그라데이션」은 AI 기본값의 대표 표시),
+   끝없이 도는 장식은 없앴다: 테두리 빛 · 그라데이션 글자는 화면에 들어올 때 한 번(5초 미만) · 마우스를 올리면 다시, 첫 화면 빛은 5초 안에 잦아들어 멈춤(WCAG 2.2.2). */
+@property --fx-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+:root {
+  --fx-a1: #c7d1ff; --fx-a2: #c4e3ff; --fx-a3: #bfeee3; --fx-a-max: .9; --fx-a-text: .25;
+  --fx-g1: #1c34b0; --fx-g2: #1a5fc7; --fx-g3: #0e7490;
+  --fx-dot: rgba(12, 26, 43, .16); --fx-dot-hi: rgba(39, 67, 212, .55);
+  --fx-spot-glow: color-mix(in srgb, var(--fx-a1) 20%, transparent);
+  --fx-beam-hi: #8cc4ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fx-a1: #3a4fd8; --fx-a2: #2f7fe0; --fx-a3: #0e8f80; --fx-a-max: .72; --fx-a-text: .1;
+    --fx-g1: #a9b5ff; --fx-g2: #8fc8ff; --fx-g3: #6ee7d8;
+    --fx-dot: rgba(255, 255, 255, .11); --fx-dot-hi: rgba(169, 181, 255, .6);
+    --fx-spot-glow: color-mix(in srgb, var(--fx-a1) 14%, transparent);
+    --fx-beam-hi: #ffffff;
+  }
+}
+:root[data-theme="dark"] {
+  --fx-a1: #3a4fd8; --fx-a2: #2f7fe0; --fx-a3: #0e8f80; --fx-a-max: .72; --fx-a-text: .1;
+  --fx-g1: #a9b5ff; --fx-g2: #8fc8ff; --fx-g3: #6ee7d8;
+  --fx-dot: rgba(255, 255, 255, .11); --fx-dot-hi: rgba(169, 181, 255, .6);
+  --fx-spot-glow: color-mix(in srgb, var(--fx-a1) 14%, transparent);
+  --fx-beam-hi: #ffffff;
+}
+@media screen {
+  /* 첫 화면 빛(aurora) — .hero 의 맨 앞 자식(.fx-stage)을 글자 뒤(z-index −1, 절 안에서만)에 깐다 */
+  html.fx-on .fx-host { position: relative; isolation: isolate; }
+  .fx-stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; animation: fxIn 1.6s .15s cubic-bezier(.2,.7,.2,1) both; }
+  .fx-aurora { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
+  .fx-stage.fx-nogl .fx-aurora { display: none; }
+  .fx-stage.fx-nogl {
+    background: radial-gradient(34% 46% at var(--fx-fx, 70%) var(--fx-fy, 50%), color-mix(in srgb, var(--fx-a1) 70%, transparent), transparent 72%),
+                radial-gradient(26% 36% at calc(var(--fx-fx, 70%) + 14%) calc(var(--fx-fy, 50%) - 20%), color-mix(in srgb, var(--fx-a2) 60%, transparent), transparent 72%),
+                radial-gradient(24% 34% at calc(var(--fx-fx, 70%) - 12%) calc(var(--fx-fy, 50%) + 24%), color-mix(in srgb, var(--fx-a3) 55%, transparent), transparent 72%);
+  }
+  /* 점 격자 — 「핵심 과업」 칸 둘레에 옅게(::before), 마우스 둘레는 강조색으로 켜짐(::after) */
+  .fx-grid { position: absolute; inset: 0; }
+  .fx-grid::before, .fx-grid::after { content: ""; position: absolute; inset: 0; background-size: 22px 22px; background-position: 11px 11px; }
+  .fx-grid::before {
+    background-image: radial-gradient(circle, var(--fx-dot) 0 1px, transparent 1.5px);
+    -webkit-mask-image: radial-gradient(34% 62% at var(--fx-fx, 70%) var(--fx-fy, 50%), rgba(0, 0, 0, .75) 55%, transparent 100%);
+            mask-image: radial-gradient(34% 62% at var(--fx-fx, 70%) var(--fx-fy, 50%), rgba(0, 0, 0, .75) 55%, transparent 100%);
+  }
+  .fx-grid::after {
+    background-image: radial-gradient(circle, var(--fx-dot-hi) 0 1.1px, transparent 1.6px);
+    -webkit-mask-image: radial-gradient(210px circle at var(--fx-gx, -999px) var(--fx-gy, -999px), #000, transparent 72%);
+            mask-image: radial-gradient(210px circle at var(--fx-gx, -999px) var(--fx-gy, -999px), #000, transparent 72%);
+    opacity: 0; transition: opacity .45s;
+  }
+  .fx-stage.fx-lit .fx-grid::after { opacity: 1; }
+  /* 화면 전체 마우스 빛(spot — fx.js spot, 2026-11-28 본인 「마우스 오버 효과가 첫 화면 외에도 화면 전체적으로」) — 첫 화면 점 격자 · 빛을 페이지 전체로.
+     늘 바탕 위 · 내용 아래: ① 페이지 층(body 첫 자식 fixed · z-index −1 — body 가 isolation 으로 쌓임 맥락) ② 바탕색이 있는 절 안 층(.fx-spot-stage —
+     절 = position relative · isolation, 층 = absolute inset 0 · 넘침 자름 · z-index −1, 스크롤판만). 위치는 fx.js 가 translate 로만(바깥 원 = 마우스 자리,
+     안쪽 점 무늬 = 화면 22px 격자에 고정 — ①② 가 경계에서 이어짐). 마스크 · 빛은 층과 함께 움직여 다시 그리지 않는다. 켜고 끄기는 html.fx-spot-lit(첫 화면 · iframe · 창 밖에서 꺼짐).
+     빛 세기 --fx-spot-glow(라이트 --fx-a1 20% · 다크 14%) — 보조 글자 대비가 가운데서도 4.5:1 넘게(라이트 바탕 약 4.7 · 흰 칸 약 5.0 · 다크 약 5.3) */
+  html.fx-on.fx-spot-on body { isolation: isolate; }
+  html.fx-on.fx-spot-on:not(.tabmode) .fx-spot-host { position: relative; isolation: isolate; }
+  .fx-spot-stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+  html.tabmode .fx-spot-stage { display: none; }
+  .fx-spot {
+    position: absolute; left: 0; top: 0; width: 440px; height: 440px; pointer-events: none; contain: strict;
+    opacity: 0; transition: opacity .45s; will-change: translate, opacity;
+    background: radial-gradient(200px circle at 50% 50%, var(--fx-spot-glow), transparent 75%);
+    -webkit-mask-image: radial-gradient(210px circle at 50% 50%, #000, transparent 72%);
+            mask-image: radial-gradient(210px circle at 50% 50%, #000, transparent 72%);
+  }
+  body > .fx-spot { position: fixed; z-index: -1; }
+  .fx-spot > i { position: absolute; inset: -22px; will-change: translate;
+    background-image: radial-gradient(circle, var(--fx-dot-hi) 0 1.1px, transparent 1.6px); background-size: 22px 22px; }
+  html.fx-spot-lit .fx-spot { opacity: 1; }
+  @keyframes fxIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* 테두리를 따라 도는 빛(beam) — LIVE DEMO 칸 · 주요 성과 머리 카드 · 프로필 사진 */
+  html.fx-on .fx-beam { position: relative; }
+  html.fx-on .fx-beam::after {
+    content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
+    background: conic-gradient(from var(--fx-ang), transparent 0deg 228deg, color-mix(in srgb, var(--accent) 55%, transparent) 290deg, var(--fx-beam-hi) 332deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0; animation: fxBeam 2.6s cubic-bezier(.45, .05, .25, 1) 1 both;   /* 한 바퀴 — 2026-11-26 전엔 두 바퀴 4.8초(첫 화면이 그만큼 늦게 자리 잡았다) */
+  }
+  html.fx-on .hero .portrait.fx-beam::after { padding: 2px; }
+  /* 마우스를 올리면 다시 — app.js wireReplay(끝난 애니메이션만 처음으로 되감음). 예전엔 :hover 에서 이름을 바꿨는데, 마우스를 떼면 원래 이름으로 돌아가며 한 번 더 돌았다 */
+  @keyframes fxBeam { 0% { --fx-ang: 0deg; opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { --fx-ang: 360deg; opacity: 0; } }
+
+  /* 흐르는 그라데이션 글자 — 첫 화면 문장 강조(「광고 밖까지」). 형광펜 밑줄(em 바탕)은 그대로, 글자만 안쪽 span */
+  html.fx-on .thesis .fx-grad {
+    background-image: linear-gradient(100deg, var(--fx-g1) 0%, var(--fx-g2) 12.5%, var(--fx-g3) 25%, var(--fx-g2) 37.5%, var(--fx-g1) 50%, var(--fx-g2) 62.5%, var(--fx-g3) 75%, var(--fx-g2) 87.5%, var(--fx-g1) 100%);
+    background-size: 200% 100%; background-repeat: repeat-x;
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    animation: fxFlow 2.8s cubic-bezier(.45, .05, .25, 1) 1 both;   /* 2026-11-26 전엔 4.5초 */
+  }
+  @keyframes fxFlow { from { background-position: 0% 0; } to { background-position: 100% 0; } }   /* 문장에 마우스를 올리면 다시 — wireReplay */
+
+  /* 카드 기울기(tilt) — 부모에 원근(perspective)만. 기울기는 fx.js 가 rotate 속성(hover 의 transform 과 따로 겹침)으로 */
+  html.fx-on .fx-persp { perspective: 1100px; }
+  html.fx-on .fx-tilting { will-change: rotate; }
+
+  /* 스크롤 진행 막대 — 강조색 그라데이션 + 빛 */
+  html.fx-on .mast::after { background: linear-gradient(90deg, var(--accent), var(--fx-g2), var(--fx-g3)); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent); }
+
+  /* 테마 바꾸기 — 단추 자리에서 원이 퍼진다(fx.js themeSwap · View Transitions) */
+  html.fx-vt::view-transition-old(root), html.fx-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  /* 움직임 예산 — 화면 밖(.anim-idle) · 다른 탭(.anim-hold)이면 멈춘다 */
+  .anim-hold .fx-beam::after, .anim-hold .fx-grad, .fx-idle.fx-beam::after, .fx-grad.fx-idle { animation-play-state: paused !important; }
+}
+@media (prefers-reduced-motion: reduce) { .fx-stage { animation: none; } }
+@media print {
+  .fx-stage, .fx-spot, .fx-spot-stage { display: none !important; }
+  .fx-beam::after { content: none !important; }
+  .thesis .fx-grad { background: none !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; animation: none !important; }
+  .fx-persp { perspective: none !important; }
+}
+
+/* ===== (2026-11-25) 디자인 점검 손질 — 설치한 web-design-guidelines · emil-design-eng 로 본판을 검사해 나온 것. 배치 그대로 =====
+   ① 손가락 기기에서 누른 뒤 hover 확대가 남던 것(:hover 고착) — 위 (hover: none) 줄(1045행 근처)은 카드만 풀어 칩 · 단추 · 메뉴 · 숫자 칸이
+      누른 뒤에도 커진 채 남았다. 누르는 동안(:active)의 눌림 반응은 그대로(:not(:active)).
+   ② 경력 타임라인 줄(.grow-row — role=link · tabindex 0) 키보드 초점 — outline 을 지운 뒤 글자 색만 바뀌어 거의 안 보였다
+      → 마우스를 올렸을 때와 같은 강조 띠 + 굵은 밑줄(app.js 도 focus 때 경력 카드를 같이 강조). */
+@media (hover: none) {
+  .more li:hover:not(:active), .tools span:hover:not(:active), .sb li:hover:not(:active), .gres span:hover:not(:active),
+  .proof li:hover:not(:active), .proj .facts li:hover:not(:active), .dash-side .facts li:hover:not(:active),
+  .phases li:hover:not(:active), .factgrid section:hover:not(:active), .belief:hover:not(:active), .gextra li:hover:not(:active),
+  .chip:hover:not(:active), .tbtn:hover:not(:active), .btn:hover:not(:active), .mast nav a:hover:not(:active),
+  .svc:hover:not(:active), .cta-btn:hover:not(:active) { transform: none; }   /* 프리랜서판: .svc · .cta-btn 더함 */
+}
+.grow-row:focus-visible .g-hl { opacity: .7 !important; }
+.grow-row.go:focus-visible .g-lab { fill: var(--accent-ink); text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+
+/* ===== (2026-11-28) 맞춤 화살표 — 본인 「커서 파란 점 너무 별로 — 다른 괜찮은 커서」 → 미리보기 넷 중 「맞춤 화살표로」 =====
+   마우스 커서 = 화살표 모양 그대로, 사이트 글자색(라이트 먹색 #0c1a2b + 흰 테두리 · 다크 #e9eef6 + 바탕색 테두리)으로 그린 커서 그림 하나.
+   브라우저가 직접 그리므로 늦게 따라오거나 메인 스레드가 바쁠 때(데모 3MB 읽기 · 장으로 보기 전환) 멈추는 일이 없고 스크립트도 없다(fx.js cursor 는 html.fx-cur 만 붙임).
+   (2026-11-26 본인 「손 모양으로 바뀌는 게 너무 별로」) 링크 · 단추 · 카드 · 차트 · 장 넘김 끌기(grab)도 이 화살표 — 누를 수 있는 곳은 각자 hover 모양이 알려 준다. 글 입력 칸만 I자.
+   1x · 2x 그림(image-set — 125~200% 배율 화면에서 흐리지 않게, 지원 안 하면 앞 줄 1x), 끝점(5, 3)이 클릭 자리. 효과 끔(?fx=0) · 손가락 기기는 브라우저 기본.
+   데모 창(iframe) 안 · 스크롤 막대는 브라우저 기본 화살표. 예전(11-23 ~ 11-28) 따라오는 고리 · 점 표시는 걷어냈다(scale 이 위치까지 곱해 튐 · 커서와 둘이 겹침 · 바쁠 때 멈춤) */
+@media (hover: hover) and (pointer: fine) {
+  html.fx-on.fx-cur, html.fx-on.fx-cur body, html.fx-on.fx-cur body * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%230c1a2b' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, default !important; cursor: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%230c1a2b' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%230c1a2b' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, default !important; }
+  html.fx-on.fx-cur[data-theme="dark"], html.fx-on.fx-cur[data-theme="dark"] body, html.fx-on.fx-cur[data-theme="dark"] body * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%23e9eef6' stroke='%230a1019' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, default !important; cursor: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%23e9eef6' stroke='%230a1019' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%23e9eef6' stroke='%230a1019' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, default !important; }
+  html.fx-on.fx-cur :is(input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, [contenteditable="true"], [contenteditable="true"] *) { cursor: text !important; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
+  html.fx-on.fx-cur:not([data-theme="light"]), html.fx-on.fx-cur:not([data-theme="light"]) body, html.fx-on.fx-cur:not([data-theme="light"]) body * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%23e9eef6' stroke='%230a1019' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, default !important; cursor: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%23e9eef6' stroke='%230a1019' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.2L5 18.6L9.1 14.9L11.9 21.1L14.6 19.9L11.9 13.8L17.4 13.6Z' fill='%23e9eef6' stroke='%230a1019' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, default !important; }
+  html.fx-on.fx-cur:not([data-theme="light"]) :is(input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, [contenteditable="true"], [contenteditable="true"] *) { cursor: text !important; }
+}

@@ -1288,18 +1288,39 @@
     const hold = () => document.documentElement.classList.toggle('anim-hold', document.hidden);
     document.addEventListener('visibilitychange', hold); hold();
   }
+  /* (2026-11-28 · 포트폴리오 본판 wireReplay 와 같음) 다시 보기 — 한 번 돌고 쉰 효과(fx.js 의 테두리 빛 fxBeam · 흐르는 글자 fxFlow,
+     장 넘김 첫 방문 카드의 안내 그림 pg…)는 그 칸에 마우스를 올리면 처음부터 한 번 더(끝난 것만 · 도는 중이면 그대로).
+     CSS :hover 에서 애니메이션 이름을 바꾸는 방식은 마우스를 뗄 때 원래 이름으로 돌아가며 한 번 더 돌아서 쓰지 않는다. 마우스만 */
+  const REPLAY_HOSTS = '.mp, .hk .kpi, .score, .gcard, .job, .grow-row, .fx-beam, .thesis, .pg-ways li';
+  const REPLAY_NAMES = /^(fxBeam|fxFlow|pg[A-Z]\w*)$/;
+  function wireReplay() {
+    if (!Element.prototype.getAnimations) return;
+    document.addEventListener('pointerover', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const host = e.target.closest && e.target.closest(REPLAY_HOSTS);
+      if (!host || (e.relatedTarget && host.contains(e.relatedTarget))) return;   // 칸 안에서 움직인 것은 빼고, 밖에서 들어올 때만
+      host.getAnimations({ subtree: true }).forEach(a => {
+        if (a.playState !== 'finished' || !REPLAY_NAMES.test(a.animationName || '')) return;
+        try { a.currentTime = a.effect.getTiming().delay || 0; a.play(); } catch (err) {}
+      });
+    }, { passive: true });
+  }
   /* ------------------------------------------------------------ chrome */
   function wireChrome() {
     const root = document.documentElement; const label = $('#themeLabel');
     const names = { system: '자동', light: '라이트', dark: '다크' };
     const cur = () => root.getAttribute('data-theme') || 'system';
     label.textContent = names[cur()];
-    $('#themeBtn').addEventListener('click', () => {
+    $('#themeBtn').addEventListener('click', e => {
       const next = { system: 'light', light: 'dark', dark: 'system' }[cur()];
-      if (next === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
-      try { next === 'system' ? localStorage.removeItem('psj-theme') : localStorage.setItem('psj-theme', next); } catch (e) {}
-      label.textContent = names[next];
-      window.MOTION && window.MOTION.redrawAll();
+      const apply = () => {
+        if (next === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
+        try { next === 'system' ? localStorage.removeItem('psj-theme') : localStorage.setItem('psj-theme', next); } catch (e2) {}
+        label.textContent = names[next];
+        window.MOTION && window.MOTION.redrawAll();
+      };
+      // (2026-11-28 · 포트폴리오 본판과 같음) 단추 자리에서 원이 퍼지며 바뀐다(assets/fx.js themeSwap — View Transitions 가 없거나 효과를 끄면 바로 바뀜)
+      if (window.FX && window.FX.themeSwap) window.FX.themeSwap(apply, e.currentTarget); else apply();
     });
     /* 인쇄 전 지연 로딩 이미지를 먼저 받는다 — 맨 위에서 바로 「PDF」를 누르면 아직 안 받은 이미지가 빈 칸으로 찍히던 것 방지.
        다 받았으면 바로, 아니면 최대 2.5초 기다렸다가 인쇄 창을 연다 */
@@ -1517,6 +1538,7 @@
   wireDock();
   wireTop();
   wireAnimBudget();
+  wireReplay();
   wireMeta();
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);
