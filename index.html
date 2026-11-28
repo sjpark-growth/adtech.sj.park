@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-tm-flow="on">
+<!-- (2026-11-28 본인 「포트폴리오 내 마우스 오버 효과 · 페이지네이션 등 업데이트 된 내용들 비슷하게」) 포트폴리오 본판(11-23 부터)과 같은 구조 — 기본은 스크롤판(html.tabmode 없이 시작).
+     장 넘김(페이지네이션)은 상단 「장으로 보기」(#modeBtn · assets/mode-toggle.js)를 누르면 topics.js 가 그 자리에서 켠다(data-tm-flow="on" — 좁은 화면도 판 끝에서 한 번 더 스크롤 · ↓ · 밀어 올리기로 다음 주제).
+     주제는 아래 TOPICS_CONFIG, 넘기는 법 안내(assets/paged-guide.js · paged.css)는 장 넘김을 처음 켤 때 뜬다. topics.* · paged.* · mode-toggle.js 는 본판과 같은 파일, 이 판 몫은 topics-fl.* — CLAUDE.md 5-3 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +29,10 @@
 <!-- 링크를 아는 사람만 보도록 검색엔진 수집 제외 -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1a2b'/%3E%3Cpath d='M7 22 L13 15 L18 18 L25 9' fill='none' stroke='%238b9bff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/style.css?v=202611282000">
+<link rel="stylesheet" href="assets/style.css?v=202611282016">
+<link rel="stylesheet" href="assets/topics.css?v=202611282016">
+<link rel="stylesheet" href="assets/paged.css?v=202611282016">
+<link rel="stylesheet" href="assets/topics-fl.css?v=202611282016">
 <script>
   /* 테마: 저장된 선택이 있으면 먼저 찍어 깜빡임을 막는다 */
   try { var t = localStorage.getItem('psj-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
@@ -48,6 +54,11 @@
       <a href="#contact" class="nav-hot">문의</a>
     </nav>
     <div class="tools">
+      <!-- (2026-11-28 · 포트폴리오 본판과 같음) 같은 페이지 안 「스크롤로 보기 ↔ 장으로 보기」(assets/mode-toggle.js). 고른 보기는 이 탭에서만(sessionStorage) — 새로 들어오면 · 새로고침하면 늘 스크롤판(data-restore="off") -->
+      <button class="iconbtn" id="modeBtn" type="button" aria-pressed="false" data-store="session" data-key="psj-view" data-restore="off" title="한 주제씩 장으로 넘겨 보기 — 지금 보던 자리로">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.5" y="3.5" width="4" height="9" rx="1"/><rect x="6" y="3.5" width="4" height="9" rx="1"/><rect x="10.5" y="3.5" width="4" height="9" rx="1"/></svg>
+        <span>장으로 보기</span>
+      </button>
       <button class="iconbtn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
         <span id="themeLabel">자동</span>
@@ -310,11 +321,32 @@
 
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 
-<script src="assets/series.js?v=202611282000"></script>
-<script src="assets/data.js?v=202611282000"></script>
-<script src="assets/motion.js?v=202611282000"></script>
+<script src="assets/series.js?v=202611282016"></script>
+<script src="assets/data.js?v=202611282016"></script>
+<script src="assets/motion.js?v=202611282016"></script>
 <!-- (2026-11-28) 모션 · 마우스 오버 효과(포트폴리오 본판과 같은 fx.js) — app.js 앞(인쇄 직전 처리가 먼저 돌게), 시작은 DOMContentLoaded. 끄기 ?fx=0 · CLAUDE.md 5-3 -->
-<script src="assets/fx.js?v=202611282000"></script>
-<script src="assets/app.js?v=202611282000"></script>
+<script src="assets/fx.js?v=202611282016"></script>
+<script src="assets/app.js?v=202611282016"></script>
+<script>
+  /* 장 넘김 주제 — 이 페이지의 절 순서대로(2026-11-16 시험 페이지 topics.html 과 같음). 이름은 상단 메뉴 글자(없으면 절 제목), 항목은 절 안 카드 제목(topics.js fromCfg).
+     id 는 영문 소문자(주소 #work-3 처럼 읽힌다). 절 · id 를 바꾸면 여기도 */
+  window.TOPICS_CONFIG = [
+    { id: 'intro', nav: 'top', label: '소개', secs: ['.hero', '#summary'] },
+    { id: 'beliefs', label: '원칙', secs: ['#beliefs'] },
+    { id: 'work', secs: ['#work'] },
+    { id: 'perf', label: '성과', secs: ['#perf'] },
+    { id: 'services', secs: ['#services'] },
+    { id: 'dash', secs: ['#dash'] },
+    { id: 'process', secs: ['#process'] },
+    { id: 'career', secs: ['#career', '#archive'] },
+    { id: 'pillars', label: '역량', secs: ['#pillars'] },
+    { id: 'growth', label: '그로스', secs: ['#growth'] },
+    { id: 'contact', secs: ['#contact', '.foot'] },
+  ];
+</script>
+<script src="assets/topics.js?v=202611282016"></script>
+<script src="assets/mode-toggle.js?v=202611282016"></script>
+<script src="assets/paged-guide.js?v=202611282016"></script>
+<script src="assets/topics-fl.js?v=202611282016"></script>
 </body>
 </html>

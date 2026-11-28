@@ -753,7 +753,9 @@
     const box = $('#perfChart');
     const W = PRINTING ? PRINT_W.perf : Math.max(320, box.clientWidth || 800);
     const narrow = W < 560;
-    const H = PRINTING ? PRINT_H.perf : narrow ? 320 : 400;   // 인쇄: 차트 · 기간 비교 표가 한 쪽에 같이 들어가는 높이
+    // (2026-11-28 · 포트폴리오 본판 TM_WIDE 와 같은 규칙) 장 넘김 넓은 화면(한 장 = 화면 높이)은 창 높이에 맞춰 낮춘다 — topics.js wideMQ · topics.css 와 같은 조건
+    const tmWide = document.documentElement.classList.contains('tabmode') && matchMedia('screen and (min-width: 1180px) and (min-height: 560px)').matches;
+    const H = PRINTING ? PRINT_H.perf : narrow ? 320 : tmWide ? Math.round(Math.max(250, Math.min(400, innerHeight * 0.36))) : 400;   // 인쇄: 차트 · 기간 비교 표가 한 쪽에 같이 들어가는 높이
     /* 오른쪽 여백 = 끝 라벨 자리. duo 는 끝 라벨이 짧아(값 · 「9월 월 환산」) 168 이면 오른쪽이 비어 보인다 (2026-09-19) */
     const m = { l: 48, r: narrow ? 56 : (v.type === 'stack' ? 110 : v.type === 'duo' ? 96 : v.series.length > 1 ? 168 : 76), t: 62, b: 30 };
     const step = (W - m.l - m.r) / N;

@@ -1,0 +1,57 @@
+/* 프리랜서판 주제별 보기(topics.html)에만 붙는 손질 — 2026-11-18
+   topics.css · topics.js 는 본판(박성준_웹이력서_배포)과 같은 파일이라 손대지 않고 이 판 몫은 여기(+ topics-fl.js)에 둔다.
+   ① 떠 있는 연락 단추(app.js wireDock 의 .dock)를 덱 안 자리로. 오른쪽 아래에 떠 있으면 넓은 화면은 장마다 숫자 · 「더 보기」 단추 · 글줄을,
+      좁은 화면은 아래 진행 막대(.tm-dock — 이전 · 다음 · 목차)를 통째로 가렸다(11-18 실측). 자리 옮기기는 topics-fl.js
+      넓은 화면은 GNB 이름 오른쪽에 아이콘 두 개 — 높이를 하나도 쓰지 않는다. GNB 아래쪽(장 넘김 위)에 글자 단추로 두면
+      주제 11개 + 펼친 항목이 1463×800 · 1366×650 에서 20px 넘쳐 목록에 스크롤이 생겼다(본판 규칙 「펼쳐도 스크롤 없이」)
+   ② 「자주 묻는 질문」은 새 장에서 시작. 계약 형태 장 끝에 제목 + 첫 줄 두 칸만 걸려(나머지 여덟 칸은 다음 장), 그 칸을 펼치면
+      답이 장 밖으로 나가거나 칸째 다음 장으로 넘어가 누른 자리에서 사라져 보였다 */
+@media screen {
+  /* ① 공통 — 덱 안에서는 떠 있지 않고 늘 보인다(app.js 의 on/off 는 오른쪽 아래에 떠 있을 때만 쓰던 것). 이름은 topics-fl.js 가 aria-label · title 로 */
+  .tm-dock .dock, .mast .dock { position: static; inset: auto; z-index: auto; display: flex; align-items: center; gap: 4px;
+    opacity: 1; transform: none; pointer-events: auto; transition: none; }
+  :is(.tm-dock, .mast) .dock .dock-b { flex: none; width: 36px; height: 36px; min-height: 0; padding: 0; gap: 0; justify-content: center; border-radius: 10px; box-shadow: none;
+    background: var(--surface); color: var(--ink); border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--rule-2)); }
+  :is(.tm-dock, .mast) .dock .dock-b.is-mail, :is(.tm-dock, .mast) .dock .dock-b.is-mail:hover { background: var(--cta-bg); color: var(--cta-ink); border-color: var(--cta-bg); }
+  :is(.tm-dock, .mast) .dock .dock-b span { display: none; }
+  :is(.tm-dock, .mast) .dock .dock-b svg { width: 15px; height: 15px; }
+  .mast .dock .dock-b.is-tel:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+  /* ① 좁은 화면 — 아래 진행 막대 오른쪽 끝 */
+  .tm-dock .dock { flex: none; margin-left: 2px; padding-left: 6px; border-left: 1px solid var(--rule-2); }
+}
+/* 휴대폰 — 막대가 화면 폭에 꽉 차 아이콘 두 개 자리를 낸다: 「목차」 단추는 아이콘만(이름은 그 단추 title), 화살표 단추 옆 여백 12 → 9px.
+   320px 처럼 더 좁으면 「목차」 단추를 빼고 숫자 단추(「01 / 11」 — 누르면 같은 목차)만 남긴다. 안 하면 전화 아이콘이 화면 밖으로 밀렸다(11-18 실측) */
+@media screen and (max-width: 600px) {
+  .tm-dock:has(.dock) .tm-menu { padding: 0 11px; }
+  .tm-dock:has(.dock) .tm-menu span { display: none; }
+  .tm-dock:has(.dock) :is(.tm-prev, .tm-next) { padding: 0 9px; }
+  .tm-dock .dock { margin-left: 0; padding-left: 5px; }
+}
+@media screen and (max-width: 340px) {
+  .tm-dock:has(.dock) .tm-menu { display: none; }
+}
+@media screen {
+
+  /* ① 넓은 화면 — GNB 이름 줄 오른쪽(이름 글자 높이에 맞춤 — 아래 부제 「이커머스 퍼포먼스 마케팅」 오른쪽 끝과 겹치지 않게). .mast 가 fixed 라 그 안에서 absolute */
+  html.tm-wide .mast .dock { position: absolute; z-index: 1; top: calc(clamp(16px, 3.2vh, 30px) - 2px); right: 12px; }
+  html.tm-wide .mast .dock .dock-b { width: 30px; height: 30px; }
+}
+@media screen and (max-height: 760px) {   /* 낮은 창 — 이름 글자가 20px 로 줄어(topics.css) 아이콘도 한 단계 */
+  html.tm-wide .mast .dock { top: calc(clamp(16px, 3.2vh, 30px) - 2px); }
+  html.tm-wide .mast .dock .dock-b { width: 28px; height: 28px; }
+  html.tm-wide .mast .dock .dock-b svg { width: 14px; height: 14px; }
+}
+@media screen {
+
+  /* ② 자주 묻는 질문 — 새 장에서(제목과 열 칸이 한 장에, 펼칠 자리도 남게) */
+  html.tm-wide .tm-inner .sub-h:has(+ #faqList) { break-before: column; }
+
+  /* ③ (2026-11-28) 리포트 장 오른쪽 칸 — 장 높이(화면 높이)에 고정된 칸인데 「구축 내용」 8줄이 길어 1463×800 에서 120px · 1280×720 에서 158px 넘쳐
+     칸 안 스크롤 뒤로 숨었다(11-18 시험 페이지부터 있던 것). 본판은 이 목록을 칩으로 접었지만 이 판은 줄 목록이라 넓은 덱에서만 글자 · 간격을 창 높이에 맞춰 줄인다.
+     paged.css 의 같은 선택자(본판 대시보드용 — 요약 · 간격을 키움)보다 뒤에 읽혀 이긴다 */
+  html.tm-wide #dash .dash-side { gap: clamp(6px, 1.05vh, 12px); }
+  html.tm-wide #dash .dash-side .hook { font-size: clamp(13px, 1.8vh, 15.5px); line-height: 1.5; }
+  html.tm-wide #dash .dash-side .how { font-size: clamp(12px, 1.6vh, 14.5px); line-height: 1.45; }
+  html.tm-wide #dash .dash-side .how li + li { margin-top: 0; }
+}

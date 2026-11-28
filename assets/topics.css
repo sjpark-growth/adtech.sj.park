@@ -1,0 +1,499 @@
+/* =========================================================================
+   주제별 보기 (topics.html · 2026-11-15 시험 페이지) — html.tabmode 일 때만. 색 · 글꼴 토큰은 style.css 그대로
+   · 좁은 화면 = 상단 바(주제 탭) + 띠배너 + 판 한 장(세로 스크롤) + 아래 진행 막대. 창은 스크롤하지 않고 판 안만 스크롤한다
+   · 넓은 화면(html.tm-wide, 2026-11-16) = 왼쪽 GNB + 한 화면짜리 장 — 맨 아래 블록
+   · 판(장)은 가로로 늘어선 트랙을 미끄러뜨려 바꾼다(transform 만 — 다시 그리지 않음). 들어올 때마다 덩어리가 차례로 떠오른다(.tm-anim.tm-play)
+   · 동작 줄이기: 미끄러짐 · 차례 등장 · 손짓 안내 움직임을 끈다. 인쇄: 판을 세로로 다시 쌓는다
+   ========================================================================= */
+html.tabmode, html.tabmode body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.tabmode body { display: flex; flex-direction: column; }
+html.tabmode .mast { position: relative; top: auto; flex: none; transform: none !important; }
+html.tabmode .ticker { flex: none; }
+html.tabmode main { position: relative; flex: 1 1 auto; min-height: 0; }
+html.tabmode .rail, html.tabmode .totop { display: none !important; }
+html.tabmode img { -webkit-user-drag: none; }
+html.tabmode .mast::after { transform: scaleX(var(--tm-p, 0)); transition: transform var(--tm-dur, .7s) var(--tm-ease, ease); }
+/* 끄는 동안 — 글자 선택만 막는다(판 전체). 커서는 마우스일 때만(휴대폰에서 문서 전체 스타일을 다시 계산하지 않게) */
+main.tm-dragging .tm-stage { -webkit-user-select: none; user-select: none; }
+@media (pointer: fine) { main.tm-dragging, main.tm-dragging * { cursor: grabbing !important; } }
+
+/* ---------- 판 */
+/* overflow: clip — hidden 이면 스크립트 · 주소의 #절 이동(브라우저 기본 앵커 이동)이 판 무대를 옆으로 스크롤할 수 있어, 좁은 화면에서 `#perf` 같은 주소로
+   열면 트랙 이동과 겹쳐 한 장 옆 판이 보였다(2026-11-20 발견 — 넓은 화면은 원래 clip). clip 을 모르는 브라우저는 hidden + topics.js 의 되돌림 */
+.tm-stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; transition: opacity .2s ease; }
+/* (11-21) 창 크기를 바꾸는 동안 — 다시 나누기 전의 엉킨 배치를 감추고, 끝나면 0.2초에 걸쳐 다시 보인다(topics.js resize · rzEnd). 인쇄에서는 늘 보이게 */
+html.tm-resizing .tm-stage { opacity: 0; transition: none; }
+@media print { html.tm-resizing .tm-stage { opacity: 1 !important; } }
+/* (2026-11-16 본인 「페이지네이션 좀 더 부드럽게」) 장 넘김 곡선 — 예전 .8s cubic-bezier(.77,0,.18,1) 은 출발이 굼뜨고 가운데서 몰아쳐
+   「멈칫 → 휙」 느낌이었다. 이제 가볍게 출발해 길게 감속하는 곡선 하나를 트랙 · 판 흐림 · 탭 알약이 함께 쓴다 */
+html.tabmode { --tm-dur: .7s; --tm-ease: cubic-bezier(.3,0,.12,1); }
+.tm-track { display: flex; height: 100%; will-change: transform; transition: transform var(--tm-dur, .7s) var(--tm-ease, ease); }
+.tm-track.tm-instant { transition: none; }
+.tm-panel { position: relative; flex: 0 0 100%; min-width: 0; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y; outline: none; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; transition: opacity var(--tm-dur, .7s) var(--tm-ease, ease); }
+.tm-panel:not(.on) { opacity: .4; }
+/* 화면에서 먼 판은 그리지 않는다(11-20 측정) — 트랙이 움직이는 동안 크롬이 트랙 전체(28장 · 약 3만 px)를 한 번에 다시 그려 0.2~0.5초 멈췄다.
+   판 크기는 위에서 정해져(flex 100% · height 100%) 바깥 배치는 그대로, Ctrl+F 찾기 · 링크 이동도 auto 라 된다. 인쇄는 아래 print 에서 visible */
+.tm-panel { content-visibility: auto; contain-intrinsic-size: auto 100vw auto 100vh; }
+/* 지금 판 · 바로 옆 판 · 가는 판은 미리 그려 둔다(topics.js near) — 무대가 overflow: clip 이라 옆 판도 화면에 실제로 들어오는 순간에야 그려져,
+   무거운 판(성과 추이)은 미끄러지는 도중 한 프레임이 0.4초 걸렸다(11-20 측정) */
+.tm-panel.tm-near { content-visibility: visible; }
+main.tm-dragging .tm-panel:not(.on) { opacity: .6; }
+.tm-inner { position: relative; z-index: 1; padding-bottom: 112px; }
+.tm-inner > .sec:first-child, .tm-inner > .growth:first-child { padding-top: clamp(26px, 4.2vh, 52px); }
+/* 판 번호 — 오른쪽 위 큰 숫자(배경 장식). 내용보다 위층(z-index 2)에 아주 연하게 — 아래층이면 바탕색이 있는 절(그로스 띠 그라데이션)이
+   덮어 05 만 안 보였다(11-16). 누르기는 막지 않는다 */
+.tm-idx { position: absolute; z-index: 2; top: clamp(8px, 2.2vh, 26px); right: var(--gut); font-family: var(--f-num); font-stretch: 85%; font-weight: 600;
+  font-size: clamp(72px, 10vw, 156px); line-height: 1; letter-spacing: -0.05em; color: var(--ink); opacity: .055; pointer-events: none; }
+
+/* 판에 들어올 때 차례 등장 — 끝나면 원래 스타일(카드 hover 등)로 돌아가게 backwards 만.
+   (11-16) 미끄러지는 동안 빈 판이 들어왔다가 내용이 뒤늦게 뜨던 것을 줄였다 — 거리 30 → 14px, 시작 240 → 80ms, 차례 간격 70 → 45ms,
+   제목 흐림(blur 필터 — 휴대폰에서 무거움)은 뺐다 */
+@keyframes tmUp { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+/* 절 머리(꼬리표 · 제목 · 설명) · 판 번호는 위로 떠오르지 않고 넘기는 방향에서 옆으로 들어온다(본인 11-16 「위 헤드값도 부드럽게 옆으로」).
+   --tm-dir = 1(다음) · −1(이전), topics.js go() 가 정한다. 장과 함께 들어오며 조금 늦게 따라와 자리 잡는 모양 */
+@keyframes tmSide { from { opacity: 0; transform: translate3d(calc(var(--tm-dir, 1) * 64px), 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes tmIdx { from { opacity: 0; transform: translate3d(calc(var(--tm-dir, 1) * 40px), 0, 0); } to { opacity: .055; transform: none; } }
+/* 페이지네이션 숫자 굴림(본인 11-16 「페이지네이션 애니메이션」) — 넓은 화면 GNB 「3 / 10」 · 지금 주제 탭 「3/10」 · 좁은 화면 「01 / 09」.
+   옛 숫자(i.out)는 넘기는 방향으로 빠지고 새 숫자(i.in)가 반대쪽에서 들어온다(다음 = 위로 굴러감). 숫자 칸 밖은 잘라 계수기처럼.
+   자르기는 clip-path — overflow(hidden · clip)로 자르면 칸의 글자 밑선이 칸 아래 끝으로 바뀌어 「2」 옆 「/ 10」이 3px 떠 보였다(11-16 실측).
+   (11-16 둘째 「더 강화」) 글자 칸(.tm-sl)마다 따로 굴리고(바뀐 자리만 · 일의 자리부터 70ms 차례), 들어올 때 살짝 기울었다 서고(skew) 흐림이 걷힌다.
+   공백도 칸이라 white-space: pre(안 하면 「/ 10」 의 빈칸이 접혀 「/10」) */
+.tm-roll { display: inline-flex; align-items: baseline; }
+.tm-sl { display: inline-grid; clip-path: inset(-1px -2px); font-style: normal; white-space: pre; }   /* 위아래 여유 1px — 둥근 숫자(0 · 3 · 6 · 8 · 9) 넘침만 */
+/* (11-16 「칸 맞춤」) 페이지 숫자 세로 맞춤 — 숫자 칸을 대문자 높이 ~ 글자 밑선(text-box)만큼으로 잡고 그 줄을 단추 가운데에.
+   예전엔 밑선 맞춤 줄이 단추 위쪽에 붙어 숫자가 화살표보다 휴대폰 6px · 태블릿 7px · 넓은 화면 2px 떠 있었다(잉크 실측).
+   서체(PC Bahnschrift · 아이폰 DIN Alternate)마다 높이가 달라 px 로 밀지 않는다. 「2」 와 「/ 10」 은 밑선을 그대로 맞춘다.
+   text-box 를 모르는 브라우저는 줄 상자 가운데(1~2px 위)로 남는다 */
+.tm-count, .tm-pcount { align-content: center; }
+.tm-dock .tm-count { flex-wrap: wrap; }
+:is(.tm-count, .tm-pcount) .tm-sl > i, .tm-count > span:not(.tm-cdots) { text-box: trim-both cap alphabetic; }
+.tm-sl > i { grid-area: 1 / 1; font-style: normal; }
+.tm-sl > i.in { animation: tmRollIn .62s cubic-bezier(.2,.9,.25,1.12) both; }
+.tm-sl > i.out { animation: tmRollOut .45s cubic-bezier(.25,.6,.35,1) both; }   /* 바로 출발 — 느리게 출발하면 처음 0.1초 들어오는 숫자와 겹쳐 굵게 보였다 */
+/* 움직이는 거리 = 칸 높이 + 4px — 칸이 글자 높이(text-box)로 줄어든 뒤 105% 만 움직이면 나가는 숫자 · 들어오는 숫자 조각이 칸 위아래에 함께 남아
+   지저분했다(휴대폰 0.09 · 0.33초 멈춘 화면). 나가는 숫자는 60% 에서 이미 다 사라진다 */
+/* (11-20) blur 필터를 뺐다 — 필터가 있으면 크롬이 합성(GPU) 대신 메인 스레드에서 매 프레임 다시 그렸다 */
+@keyframes tmRollIn { from { opacity: 0; transform: translate3d(0, calc(var(--tm-dir, 1) * (100% + 4px)), 0) skewY(calc(var(--tm-dir, 1) * -8deg)); } to { opacity: 1; transform: none; } }
+@keyframes tmRollOut { from { opacity: 1; transform: none; } 60% { opacity: 0; } to { opacity: 0; transform: translate3d(0, calc(var(--tm-dir, 1) * -1 * (100% + 4px)), 0) skewY(calc(var(--tm-dir, 1) * 8deg)); } }
+/* 지렁이 알약 — 점 위에 하나(topics.js worm). 앞쪽 끝이 먼저, 뒤쪽 끝이 늦게(지연은 JS 가 방향 보고 transition-delay 로).
+   곡선은 빨리 출발하는 쪽 — 느리게 출발하는 곡선은 키를 빠르게 이어 누를 때마다 처음부터 다시 느리게 출발해 알약이 제자리에 머물렀다(11-16 실측) */
+.tm-worm { position: absolute; z-index: 1; top: 50%; height: var(--wh, 6px); margin-top: calc(var(--wh, 6px) / -2); border-radius: 99px; background: var(--accent); pointer-events: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: left .46s cubic-bezier(.3,.75,.2,1), right .46s cubic-bezier(.3,.75,.2,1); }
+/* 진행 막대 끝의 빛나는 점 — 좁은 화면은 상단 바 아래 가로 막대, 넓은 화면은 GNB 오른쪽 세로 막대(아래 넓은 화면 블록) */
+.tm-phead { position: absolute; z-index: 3; bottom: -3.5px; left: clamp(0px, calc(var(--tm-p, 0) * 100% - 3.5px), calc(100% - 7px)); width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); pointer-events: none; transition: left var(--tm-dur, .7s) var(--tm-ease, ease);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 12px 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tm-anim.tm-play { animation: tmUp .62s cubic-bezier(.22,.8,.24,1) backwards; animation-delay: calc(var(--k, 0) * 45ms + 80ms); }
+:is(.sec-h, .growth-h) > .tm-anim.tm-play { animation: tmSide .8s cubic-bezier(.22,.8,.24,1) backwards; animation-delay: calc(var(--k, 0) * 40ms + 30ms); }
+.tm-idx.tm-anim.tm-play { animation: tmIdx .9s cubic-bezier(.22,.8,.24,1) backwards .1s; }
+@keyframes tmFlash { 0%, 20% { box-shadow: 0 0 0 3px var(--accent), 0 14px 40px color-mix(in srgb, var(--accent) 22%, transparent); } 100% { box-shadow: 0 0 0 3px transparent, 0 0 0 transparent; } }
+.tm-panel .tm-flash.tm-flash { animation: tmFlash 1.6s ease-out; border-radius: 14px; }
+
+/* ---------- 위 탭(GNB) — 순번 + 이름, 진한 알약이 지금 주제로 미끄러진다 */
+html.tabmode .mast .shell { min-height: 60px; }
+.mast .tm-nav { position: relative; display: flex; gap: 2px; margin-left: auto; padding: 3px; overflow-x: auto; scrollbar-width: none;
+  border-radius: 12px; background: color-mix(in srgb, var(--sunk) 70%, transparent); }
+.mast .tm-nav::-webkit-scrollbar { display: none; }
+.mast .tm-nav .tm-tab { position: relative; z-index: 1; display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 13px; border: 0; border-radius: 9px;
+  background: transparent; box-shadow: none; text-decoration: none; white-space: nowrap; color: var(--ink-2); font-size: 14px; font-weight: 650; letter-spacing: -0.02em;
+  transition: color .3s, transform .2s; }
+.mast .tm-nav .tm-tab .n { font-family: var(--f-num); font-stretch: 85%; font-size: 11.5px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; transition: color .3s; }
+.mast .tm-nav .tm-tab:hover { color: var(--ink); background: transparent; transform: none; }
+.mast .tm-nav .tm-tab[aria-current="page"] { color: var(--paper); }
+.mast .tm-nav .tm-tab[aria-current="page"] .n { color: color-mix(in srgb, var(--paper) 72%, transparent); }
+/* 좁은 화면(위 가로 탭) — 목록 틀은 풀고 탭만 늘어놓는다. 항목 · 장 넘기기 · 가장자리 화살표는 넓은 화면 전용 */
+.tm-list, .tm-item { display: contents; }
+.tm-sub, .tm-pager, .tm-copy, .tm-edge, .tm-pdots, .tm-tab .pc { display: none; }
+.mast .tm-nav .tm-tab:focus-visible { outline-offset: -2px; }
+.tm-ind { position: absolute; z-index: 0; left: 0; top: 3px; bottom: 3px; width: 0; border-radius: 9px; background: var(--ink);
+  box-shadow: 0 6px 18px rgba(12, 26, 43, .2); transition: transform .55s var(--tm-ease, ease), width .55s var(--tm-ease, ease); }
+.mast .tools .tm-back span { all: unset; white-space: nowrap; }
+
+/* ---------- 드롭다운(탭에 마우스) · 목차(아래 막대 「목차」 — 모든 주제) */
+.tm-drop { position: absolute; z-index: 70; left: 0; right: 0; top: 100%; padding: 0 var(--gut); opacity: 0; transform: translateY(-10px); pointer-events: none;
+  transition: opacity .22s ease, transform .34s cubic-bezier(.2,.8,.2,1); }
+.tm-drop.on { opacity: 1; transform: none; pointer-events: auto; }
+.tm-drop-in { max-width: calc(var(--maxw) - 2 * var(--gut)); margin: 8px auto 0; padding: 18px 20px 20px; border: 1px solid var(--rule-2); border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 95%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 26px 64px rgba(12, 26, 43, .2); }
+.tm-dg { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 4px 28px; align-items: start; }
+.tm-dg > ul { grid-column: 2; grid-row: 1 / span 2; }
+.tm-dh { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 4px 0; border-radius: 6px; }
+.tm-dh .n { font-family: var(--f-num); font-stretch: 85%; font-size: 30px; font-weight: 600; line-height: 1; color: var(--accent-ink); letter-spacing: -0.03em; }
+.tm-dh b { font-size: 21px; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); }
+.tm-dh small { font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.tm-dh:hover b { color: var(--accent-ink); }
+.tm-dh:focus-visible, .tm-dg li button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tm-dd { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.tm-dg ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 10px; }
+.tm-dg li button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 38px; padding: 7px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--ink); transition: background-color .18s, color .18s; }
+.tm-dg li button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tm-dg li button i { flex: none; font-style: normal; color: var(--ink-3); transform: translateX(-4px); opacity: .0; transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .2s, color .2s; }
+.tm-dg li button:hover { background: var(--accent-soft); color: var(--accent-ink); }
+.tm-dg li button:hover i { transform: none; opacity: 1; color: var(--accent-ink); }
+/* 목차(모든 주제) — 여러 단으로, 화면을 넘으면 그 안에서 스크롤 */
+.tm-drop.all .tm-drop-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px 26px; max-height: calc(100svh - 150px); overflow-y: auto; overscroll-behavior: contain; }
+.tm-drop.all .tm-dg { grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }   /* 칸 높이가 맞춰져도 항목은 머리 바로 아래부터(11-16 — 항목이 아래로 떨어져 보였다) */
+.tm-dh .n { flex: none; }
+.tm-drop.all .tm-dh small { display: none; }   /* 목차에서는 영문 이름 빼기 — 좁은 칸에서 번호 「03」이 두 줄로 갈렸다 */
+.tm-drop.all .tm-dg > ul { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr); }
+.tm-drop.all .tm-dh .n { font-size: 20px; } .tm-drop.all .tm-dh b { font-size: 16.5px; }
+.tm-drop.all .tm-dg li button { min-height: 34px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+html.tm-sheet main::after { content: ""; position: absolute; inset: 0; z-index: 40; background: color-mix(in srgb, var(--paper) 40%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* ---------- 아래 진행 막대 */
+.tm-dock { position: fixed; z-index: 65; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 5px; border: 1px solid var(--rule-2); border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 12px 36px rgba(12, 26, 43, .16); }
+.tm-dock button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
+  color: var(--ink-2); font-size: 13px; font-weight: 650; letter-spacing: -0.01em; transition: background-color .18s, color .18s, opacity .18s; }
+.tm-dock button svg { width: 15px; height: 15px; flex: none; }
+.tm-dock button:hover:not(:disabled) { background: var(--sunk); color: var(--ink); }
+.tm-dock button:active:not(:disabled) { transform: scale(.95); }
+.tm-dock button:disabled { opacity: .32; cursor: default; }
+.tm-dock .tm-pl, .tm-dock .tm-nl { max-width: 8.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 막대 폭 = 내용 폭(화면 − 24px 까지). left: 50% 인 고정 상자는 저절로는 화면 절반 남짓까지만 넓어져, 태블릿 폭(768 · 900)에서 「01 / 09」 가
+   35px 로 눌려 두 줄로 꺾였다(11-16 실측). 넘치면 이전 · 다음 이름만 말줄임 */
+.tm-dock { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
+.tm-dock > * { flex: none; }
+.tm-dock > .tm-prev, .tm-dock > .tm-next { flex: 0 1 auto; min-width: 0; }
+.tm-dock button { white-space: nowrap; }
+.tm-dots { position: relative; display: flex; align-items: center; padding: 0 2px; --wh: 6px; }
+.tm-dots button { width: 24px; height: 36px; padding: 0; justify-content: center; }
+.tm-dots i { display: block; width: 6px; height: 6px; border-radius: 99px; background: var(--rule-2); transition: background-color .3s; }
+.tm-dots button:hover i { background: var(--ink-3); }
+.tm-dots button.on i { background: var(--accent); }   /* 켜진 점 위로 지렁이 알약이 덮는다(폭은 알약이) */
+.tm-cdots { display: none; }   /* 휴대폰 숫자 밑 점 — 아래 600px 블록 */
+.tm-count { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 8px 0 4px; font-family: var(--f-num); font-stretch: 85%; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* (2026-11-16) 숫자도 목차 단추 — 누르면 모든 주제 · 항목 */
+.tm-dock .tm-count { align-items: baseline; gap: 4px; padding: 0 10px 0 8px; font-family: var(--f-num); font-stretch: 85%; font-size: 13px; color: var(--ink-3); }
+.tm-dock .tm-count[aria-expanded="true"] { background: var(--sunk); }
+.tm-count b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.tm-dock .tm-menu { border-left: 1px solid var(--rule); border-radius: 0 10px 10px 0; margin-left: 2px; }
+.tm-dock .tm-menu[aria-expanded="true"] { color: var(--accent-ink); }
+
+/* 첫 방문 손짓 안내 — 몇 초 뒤 · 첫 넘김에 사라짐 */
+.tm-hint { position: fixed; z-index: 64; left: 50%; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 9px;
+  padding: 7px 14px 7px 10px; border-radius: 99px; background: var(--ink); color: var(--paper); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(12, 26, 43, .22); animation: tmHint .7s 1s cubic-bezier(.16,1,.3,1) backwards; transition: opacity .45s, transform .45s; }
+.tm-hint.off { opacity: 0; transform: translate(-50%, 10px); }
+.tm-hint .h-drag { position: relative; width: 28px; height: 16px; border: 1.5px solid currentColor; border-radius: 99px; opacity: .85; }
+.tm-hint .h-drag i { position: absolute; top: 50%; left: 3px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: currentColor; animation: tmSwipe 1.7s ease-in-out infinite; }
+@keyframes tmHint { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes tmSwipe { 0%, 12% { transform: translateX(0); } 50%, 62% { transform: translateX(12px); } 100% { transform: translateX(0); } }
+
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.tm-dock, .tm-drop-in, .tm-hint) { box-shadow: 0 14px 40px rgba(0, 0, 0, .5); } }
+:root[data-theme="dark"] :is(.tm-dock, .tm-drop-in, .tm-hint) { box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+
+/* ---------- 상단 바 한 줄 — 탭 8개가 들어가도록 도구 단추는 아이콘만(이름은 title · 읽기 프로그램에 남는다). EN 은 글자 단추라 그대로 */
+@media (min-width: 761px) {
+  html.tabmode .mast .shell { flex-wrap: nowrap; gap: 12px 16px; }
+  html.tabmode .mast .tools { flex: none; gap: 4px; }
+  html.tabmode .mast .tools .iconbtn:not(#enBtn) { font-size: 0; gap: 0; padding: 0 9px; }
+  html.tabmode .mast .tools .iconbtn svg { width: 15px; height: 15px; }
+  html.tabmode .mast .tools .iconbtn span { display: none; }   /* 테마 이름 · 「스크롤로 보기」 — style.css .tools span(칩 모양 12.5px)이 붙어 글자가 남았다 */
+  html.tabmode .mast nav.tm-nav { flex: 0 1 auto; min-width: 0; }
+}
+@media (min-width: 761px) and (max-width: 1500px) { html.tabmode .mast .id small { display: none; } }
+@media (min-width: 761px) and (max-width: 1120px) { .mast .tm-nav .tm-tab .n { display: none; } .mast .tm-nav .tm-tab { padding: 7px 10px; } }
+
+/* ---------- 좁은 화면 */
+@media (max-width: 760px) {
+  .mast .tm-nav { order: 3; width: 100%; margin-left: 0; }
+  .mast .tools .tm-back span { display: none; }
+  .mast .tm-nav .tm-tab { padding: 7px 11px; font-size: 13.5px; }
+  .tm-idx { font-size: 64px; }
+  .tm-dg { grid-template-columns: minmax(0, 1fr); } .tm-dg > ul { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 600px) {
+  html.tabmode .ticker { display: none; }
+  .tm-dock { left: 10px; right: 10px; width: auto; max-width: none; transform: none; justify-content: space-between; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .tm-dock .tm-pl, .tm-dock .tm-nl, .tm-dots { display: none; }
+  .tm-dock button { height: 40px; padding: 0 12px; }
+  /* 점이 빠지는 폭 — 「02 / 09」 아래에 작은 점 줄(누르지 않음 · 숫자 단추의 일부)과 지렁이 알약(11-16 「더 강화」) */
+  /* 숫자는 화살표 · 「목차」 와 같은 줄 가운데, 점 줄은 단추 아래쪽에 따로(흐름 밖) — 예전엔 숫자 · 점을 두 줄로 쌓아 가운데에 둬서 숫자가 위로 떴다.
+     점 간격 5 → 7px · 쉬는 알약 13px · 테두리 빛 뺌(알약이 옆 점에 닿아 붙어 보였다) */
+  .tm-dock .tm-count { position: relative; min-width: 104px; justify-content: center; }
+  .tm-cdots { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 7px; --wh: 4px; }
+  .tm-cdots > i { display: block; width: 4px; height: 4px; border-radius: 99px; background: var(--rule-2); }
+  .tm-cdots .tm-worm { box-shadow: none; }
+  .tm-hint { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); font-size: 12px; }   /* 아래 막대와 4px → 12px 띄움 */
+  .tm-inner { padding-bottom: 92px; }
+  .tm-drop { padding: 0 8px; }
+  .tm-drop.all .tm-drop-in { grid-template-columns: minmax(0, 1fr); max-height: calc(100svh - 170px); padding: 14px; }
+}
+
+/* ---------- (2026-11-16) 기타 대시보드 — 브리핑룸 · 재고 신호판 · 쇼핑 인사이트 · 판매가 트래커(app.js renderMoreDash · data.js moreDash)
+   카드 하나 = 데모 첫 화면(누르면 공개 데모 새 탭) | 이름 · 한 줄 · 어떻게 · 데모 열기. 넓은 화면에서는 카드 하나가 한 장 */
+.xdash { display: grid; gap: clamp(16px, 2vw, 26px); }
+.xd { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(16px, 2.2vw, 34px); align-items: center;
+  padding: clamp(14px, 1.6vw, 22px); border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); box-shadow: 0 1px 0 rgba(12, 26, 43, .04); }
+.xd-shot { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--sunk); text-decoration: none; }
+.xd-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; display: block; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+a.xd-shot:hover img, a.xd-shot:focus-visible img { transform: scale(1.035); }
+a.xd-shot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.xd-open { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px;
+  background: rgba(12, 26, 43, .84); color: #fff; font-size: 13px; font-weight: 700; transition: transform .2s; }
+.xd-open svg { width: 14px; height: 14px; }
+a.xd-shot:hover .xd-open { transform: translateY(-2px); }
+.xd-none { display: grid; place-items: center; padding: 6%; }
+.xd-none svg { width: 100%; height: auto; }
+.xd-badge { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 700; }
+.xd-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.xd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.xd-n { font-family: var(--f-num); font-stretch: 85%; font-size: 14px; font-weight: 700; color: var(--accent-ink); }
+.xd-meta .pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); }
+.xd h3 { margin: 0; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.2; font-weight: 800; letter-spacing: -0.04em; }
+.xd .hook { margin: 0; font-size: 16px; line-height: 1.65; color: var(--ink); }
+.xd .hook b { font-weight: 800; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 22%, transparent) 62%); }
+.xd .how { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.xd .how li { position: relative; padding-left: 16px; }
+.xd .how li::before { content: ""; position: absolute; left: 2px; top: .68em; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); opacity: .7; }
+.xd .how b { color: var(--ink); font-weight: 700; }
+.xd .how strong { color: var(--accent-ink); }
+.xd-note { padding: 5px 10px; border: 1px dashed var(--rule-2); border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+.tm-xlink span { margin-left: 2px; }
+/* (2026-11-20 셋째, 본인 「한 개 한 개 항목이 너무 휑 — 구성을 앞 대시보드와 같이, 시트의 역할 · 주요 기능도 우측 아래에(핵심 기능 혹은 활용)」)
+   .xd-full = 03 대시보드 판과 같은 틀: 왼쪽 데모 그림(4:3 — 960×720, _work/artifact/shot-demos-43.js · webp-43.py) | 오른쪽 .dash-side 모양 그대로
+   (이름 · 한 줄 역할 · 데모 단추 · 사실 칸 3 · 활용 · 「핵심 기능」 칩 → 아래 펼침). 문구 data.js moreDash facts · uses · features */
+.xd.xd-full { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
+.xd.xd-full .xd-shot { aspect-ratio: 4 / 3; }
+.xd.xd-full .xd-body { align-items: stretch; gap: clamp(8px, 1.4vh, 13px); }
+.xd.xd-full .xd-meta, .xd.xd-full h3 { align-self: flex-start; }
+.xd.xd-full .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.xd.xd-full .actions .btn { flex: 1 1 auto; justify-content: center; }
+.xd.xd-full .actions .xd-note { align-self: center; }
+.xd.xd-full .facts .fv { font-family: var(--f-sans); font-stretch: normal; font-size: clamp(15px, 2.3vh, 19px); font-weight: 800; letter-spacing: -0.02em; }
+.xd.xd-full .facts .fk { font-size: 11.5px; line-height: 1.4; }
+.xd-uses { padding: 10px 12px; border-radius: 12px; background: var(--sunk); }
+.xd-uh { margin: 0 0 5px; font-size: 13px; font-weight: 800; color: var(--ink); }
+.xd-uses ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.xd-uses li { position: relative; padding-left: 14px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.xd-uses li::before { content: ""; position: absolute; left: 1px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.xd-uses li b { font-weight: 800; color: var(--ink); background: linear-gradient(transparent 64%, color-mix(in srgb, var(--accent) 20%, transparent) 64%); }   /* 활용의 핵심 구절(data.js uses 의 <b>) — 11-21 본인 「중요한 부분은 볼드」 */
+.xd.xd-full .how-box, .xd.xd-full .how-panel { flex: none; }
+.xd.xd-full h3.how-h { font-size: 15.5px; line-height: 1.3; letter-spacing: -0.02em; align-self: auto; }   /* 카드 이름(.xd h3) 크기를 받지 않게 */
+.xd.xd-full .how.how-tips > li { padding-left: 0; }
+.xd.xd-full .how.how-tips > li::before { content: none; display: none; }   /* 예전 줄 목록(.xd .how li)의 점이 칩 앞에 붙지 않게 */
+.xd.xd-full .how-pd { min-height: calc(2 * 1.7em); font-size: 14px; }
+.xd.xd-full .how-head { padding-top: 10px; }
+@media (max-width: 860px) { .xd { grid-template-columns: minmax(0, 1fr); align-items: start; } .xd.xd-full { grid-template-columns: minmax(0, 1fr); } }
+@media print { .xd { break-inside: avoid; } .xd-open { display: none; } }
+
+/* =========================================================================
+   (2026-11-16) 넓은 화면 — 왼쪽 GNB + 한 화면짜리 장을 옆으로 넘기는 덱
+   본인 「드래그로 화면 좌우 이동 · 한 화면 안에 인터페이스가 들어가도록 · 상단 바를 좌측 GNB 로(화면이 와이드)」
+   · html.tm-wide = 1180px 이상 · 높이 560px 이상(topics.js wideMQ 와 같은 조건). 그 아래는 위 블록(위 탭 · 판 안 세로 스크롤) 그대로
+   · 장 폭 --tm-pw = 화면 폭 − GNB, 장 높이 --tm-ph = 화면 높이(topics.js 가 잰다). 판 안은 여러 단(multi-column)으로 흘러 장을 넘으면 오른쪽 장으로 간다
+   · 절마다 새 장에서 시작한다. 카드 · 표 칸은 장 사이에서 자르지 않는다. 띠배너 · 꼬리말 · 아래 진행 막대는 넓은 화면에서 뺀다(저작권 줄은 GNB 아래)
+   ========================================================================= */
+@media screen {
+  html.tm-wide { --gnb-w: clamp(208px, 15vw, 248px); }
+  html.tm-wide body { display: block; }
+  html.tm-wide :is(.ticker, .tm-dock, .foot, .tm-ind) { display: none !important; }
+
+  /* ---- 왼쪽 GNB */
+  html.tm-wide .mast { position: fixed; z-index: 60; inset: 0 auto 0 0; width: var(--gnb-w); border-bottom: 0; border-right: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--surface) 90%, transparent); }
+  html.tm-wide .mast::after { left: auto; right: -1px; top: 0; bottom: auto; width: 2px; height: 100%; transform-origin: top; transform: scaleY(var(--tm-p, 0)); }
+  html.tm-wide .mast .shell { box-sizing: border-box; height: 100%; max-width: none; min-height: 0; margin: 0; padding: clamp(16px, 3.2vh, 30px) 12px clamp(10px, 1.8vh, 16px);
+    display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: clamp(8px, 1.8vh, 16px); }
+  html.tm-wide .mast .id { flex: none; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 10px; font-size: 23px; line-height: 1.15; }
+  html.tm-wide .mast .id small, html.tm-wide .mast.tight .id small { display: block; font-size: 10.5px; letter-spacing: .12em; color: var(--ink-3); }
+  html.tm-wide .mast nav.tm-nav { flex: 1 1 auto; min-height: 0; width: auto; margin: 0 -4px; padding: 2px 4px; display: block; overflow-x: hidden; overflow-y: auto;
+    background: none; border-radius: 0; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+  html.tm-wide .tm-list { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
+  html.tm-wide .tm-item { display: block; }
+  html.tm-wide .mast .tm-nav .tm-tab { display: flex; align-items: baseline; gap: 10px; width: 100%; box-sizing: border-box; padding: clamp(3px, calc(1.6vh - 8px), 7px) 10px;   /* 주제 9개 + 항목 10개를 펼쳐도 스크롤 없이(11-16 기타 대시보드 추가 뒤) */
+    border-radius: 10px; font-size: 14.5px; color: var(--ink-2); transition: background-color .35s, color .35s, box-shadow .35s; }
+  html.tm-wide .mast .tm-nav .tm-tab .n { min-width: 1.6em; }
+  html.tm-wide .mast .tm-nav .tm-tab:hover { background: var(--sunk); color: var(--ink); }
+  html.tm-wide .mast .tm-nav .tm-tab[aria-current="page"] { background: var(--ink); color: var(--paper); box-shadow: 0 8px 22px rgba(12, 26, 43, .18); }
+  html.tm-wide .tm-tab .pc, html.tm-wide .tm-tab .pc.tm-roll { display: inline-flex; margin-left: auto; font-family: var(--f-num); font-stretch: 85%; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+    color: color-mix(in srgb, var(--paper) 72%, transparent); font-variant-numeric: tabular-nums; }
+  /* 지금 주제의 항목 — 펼침(지금 장에 있는 항목은 강조색 · 점) */
+  html.tm-wide .tm-sub { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .45s cubic-bezier(.2,.8,.2,1), visibility 0s .45s; }
+  html.tm-wide .tm-item.on .tm-sub { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .45s cubic-bezier(.2,.8,.2,1), visibility 0s; }
+  html.tm-wide .tm-sub > ul { position: relative; min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0 0 0 26px; }   /* 위아래 여백은 li 에 — ul 에 두면 접힌 목록도 12px 씩 남았다 */
+  html.tm-wide .tm-sub li:first-child { margin-top: 3px; } html.tm-wide .tm-sub li:last-child { margin-bottom: 7px; }
+  html.tm-wide .tm-sub > ul::before { content: ""; position: absolute; left: 19px; top: 8px; bottom: 12px; width: 1px; background: var(--rule-2); }
+  html.tm-wide .tm-sub button { all: unset; box-sizing: border-box; position: relative; display: block; width: 100%; cursor: pointer; padding: clamp(1px, calc(.55vh - 1.5px), 4px) 8px;
+    border-radius: 7px; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .25s, background-color .2s; }
+  html.tm-wide .tm-sub button span { overflow: hidden; text-overflow: ellipsis; }
+  html.tm-wide .tm-sub button:hover { color: var(--ink); background: var(--sunk); }
+  html.tm-wide .tm-sub button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  html.tm-wide .tm-sub li.here button { color: var(--accent-ink); font-weight: 700; }
+  html.tm-wide .tm-sub li { position: relative; }
+  html.tm-wide .tm-sub li.here::before { content: ""; position: absolute; left: -9px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  /* 장 넘기기 · 도구 · 저작권 */
+  html.tm-wide .tm-pager { flex: none; display: flex; align-items: center; gap: 4px; padding-top: clamp(6px, 1.2vh, 10px); border-top: 1px solid var(--rule); }
+  html.tm-wide .tm-pager button { flex: none; display: grid; place-items: center; width: 34px; height: 32px; padding: 0; border: 1px solid var(--rule-2); border-radius: 10px;
+    background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .18s, border-color .18s, transform .15s, opacity .18s; }
+  html.tm-wide .tm-pager button svg { width: 15px; height: 15px; }
+  html.tm-wide .tm-pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
+  html.tm-wide .tm-pager button:active:not(:disabled) { transform: scale(.94); }
+  html.tm-wide .tm-pager button:disabled { opacity: .32; cursor: default; }
+  html.tm-wide .tm-pcount { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 4px;
+    font-family: var(--f-num); font-stretch: 85%; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  html.tm-wide .tm-pager .tm-pcount { width: auto; height: 32px; padding: 0 6px; border: 0; border-radius: 10px; background: none; cursor: pointer; transition: background-color .18s; }   /* 숫자도 목차 단추 */
+  html.tm-wide .tm-pager .tm-pcount:hover, html.tm-wide .tm-pager .tm-pcount[aria-expanded="true"] { background: var(--sunk); border-color: transparent; color: var(--ink-3); }
+  html.tm-wide .tm-pcount b { font-size: 19px; font-weight: 600; color: var(--ink); }
+  html.tm-wide .tm-pcount span { font-size: 13px; }
+  html.tm-wide .tm-pcount small { display: none; grid-column: 1 / -1; justify-self: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--f-sans); font-stretch: normal; font-size: 11px; font-weight: 600; color: var(--ink-3); }
+  html.tm-wide .mast .tools { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); gap: 4px; }
+  html.tm-wide .mast .tools .iconbtn { width: 100%; min-width: 0; height: 32px; padding: 0; justify-content: center; }
+  html.tm-wide .tm-copy { display: block; flex: none; margin: -4px 0 0; padding: 0 4px; font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.tm-wide .tm-copy .cv a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }   /* (11-22) 이력서 PDF 받기 */
+  html.tm-wide .tm-copy .cv a:hover { text-decoration: underline; }
+  /* 다른 주제에 마우스 — GNB 옆에 항목 목록 */
+  /* (11-22 본인 「GNB 마우스 오버 설명 상자가 조금 큼 — 너비 조금 줄이고 글 사이 세로 간격도 조금」) 폭 460 → 400px · 항목 34 → 29px · 설명 줄간 1.55 → 1.45 · 위아래 여백 줄임 */
+  html.tm-wide .tm-drop { left: 100%; right: auto; top: var(--dy, 80px); width: min(400px, calc(100vw - var(--gnb-w) - 32px)); padding: 0 0 0 10px; transform: translateX(-8px); }
+  html.tm-wide .tm-drop.on { transform: none; }
+  html.tm-wide .tm-drop-in { max-width: none; margin: 0; padding: 13px 14px 10px; }
+  html.tm-wide .tm-dg { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  html.tm-wide .tm-dd { font-size: 13px; line-height: 1.45; }
+  html.tm-wide .tm-dg > ul { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr); margin-top: 4px; gap: 0 10px; }
+  html.tm-wide .tm-dh { padding: 2px 0; }
+  html.tm-wide .tm-dh .n { font-size: 22px; } html.tm-wide .tm-dh b { font-size: 18px; }
+  html.tm-wide .tm-dg li button { min-height: 29px; padding: 4px 11px; font-size: 13.5px; line-height: 1.35; }
+  /* 목차(모든 주제) — 넓은 화면은 GNB 옆에 여러 단으로(숫자 「3 / 10」을 눌러 연다) */
+  html.tm-wide .tm-drop.all { top: 12px; width: min(1040px, calc(100vw - var(--gnb-w) - 32px)); }
+  html.tm-wide .tm-drop.all .tm-drop-in { max-height: calc(100vh - 24px); grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px 20px; }   /* 다섯 칸 — 주제 9개가 두 줄로 한 화면에 */
+
+  /* ---- 장(page) — 판 안을 여러 단으로 흘린다 */
+  html.tm-wide main { --py: clamp(16px, 3.4vh, 40px); --px: clamp(26px, 3vw, 60px); position: fixed; inset: 0 0 0 var(--gnb-w); }
+  /* 손가락 — 가로 밀기는 topics.js 가 받고, 세로는 판 안 스크롤 칸(대시보드 구축 내용 등) · 확대는 브라우저에 맡긴다 */
+  html.tm-wide .tm-stage { overflow: clip; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; }
+  html.tm-wide .tm-stage :is(a, img) { -webkit-user-drag: none; }
+  html.tm-wide .tm-stage :is(.contact.big, #factGrid) { -webkit-user-select: text; user-select: text; }
+  html.tm-wide { --tm-dur: .74s; }   /* 넓은 화면은 한 장 거리가 길어 조금 더 길게 */
+  html.tm-wide .tm-panel { flex: 0 0 auto; width: var(--tm-pw, 100%); height: 100%; overflow: visible; touch-action: pan-y pinch-zoom; }
+  html.tm-wide .tm-inner { box-sizing: content-box; width: calc(var(--tm-pw, 1000px) - 2 * var(--px)); height: calc(var(--tm-ph, 700px) - 2 * var(--py)); padding: var(--py) var(--px);
+    column-count: 1; column-gap: calc(2 * var(--px)); column-fill: auto; }
+  html.tm-wide .tm-inner.tm-measure { column-count: auto; height: auto; }   /* 자연 높이를 잴 때만(topics.js layout) */
+  html.tm-wide .tm-idx { top: calc(var(--py) - 10px); right: calc(100% - var(--tm-pw, 100%) + var(--px)); font-size: clamp(64px, 8vw, 132px); }
+  /* 절 — 바탕 · 위아래 여백 · 구분선은 장이 맡는다. 절마다 새 장에서 시작 */
+  html.tm-wide .tm-inner > * { margin: 0; padding-block: 0 !important; border: 0 !important; background: none !important; box-shadow: none; }
+  html.tm-wide .tm-inner > * + * { break-before: column; }
+  html.tm-wide .tm-inner .shell { max-width: var(--maxw); padding-inline: 0; }
+  html.tm-wide .tm-inner :is(.proj, .xd, .job, .belief, .pillar, .gcard, .panel, .arc, .score, .phases > li, .factgrid > section, .scorebox, .gantt, .cnote, .toolgrp, .mp,
+    .sum-l, .sum-r, .more, .contact.big, .sec-h, .growth-h, .gextra, .hk, .kpis, .dash-wrap) { break-inside: avoid; }
+  html.tm-wide .tm-inner :is(.sec-h, .growth-h, .sub-h) { break-after: avoid; }
+  /* 프리랜서판 등 다른 틀의 칸(서비스 · 진행 단계 · 계약 형태 · 자주 묻는 질문)도 장 사이에서 자르지 않는다(2026-11-16) */
+  html.tm-wide .tm-inner :is(.svc, .proc > li, .onboard > li, .plan, .faq, details) { break-inside: avoid; }
+  /* 대시보드 절 한 화면 맞춤 — 본판 style.css(861px 이상)의 규칙을 덱 안에서도(그 규칙이 없는 틀 — 프리랜서판 — 에서 제목만 한 장에 남고 화면이 넘쳤다) */
+  html.tm-wide #dash { box-sizing: border-box; display: flex; flex-direction: column; }
+  html.tm-wide #dash > .shell { flex: 1 1 0; min-height: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+  html.tm-wide #dash .sec-h { flex: none; margin-bottom: clamp(6px, 1.4vh, 16px); row-gap: clamp(2px, .6vh, 8px); }
+  html.tm-wide #dash .dash-wrap { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; gap: clamp(12px, 1.6vw, 22px); }
+  html.tm-wide #dash .dash-frame { display: flex; flex-direction: column; min-height: 0; }
+  html.tm-wide #dash .dash-view { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
+  html.tm-wide #dash .dash-side { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  /* 첫 화면 · 대시보드 — 장 높이를 그대로 채운다 */
+  /* 절에 기준 배율(--tm-z0, topics.js)이 걸리면 px 도 함께 줄어드므로 나눠서 장 높이를 꼭 채운다 */
+  /* (11-20) 첫 화면은 height 대신 min-height — 왼쪽(소개 + 핵심 성과)이 낮은 창에서 장보다 길어지면 절이 늘어나 layout() 이 한 장에 맞게 줄인다(fitZoom) */
+  html.tm-wide .hero .shell { min-height: calc(var(--tm-avail, 640px) / var(--tm-z0, 1)); }
+  html.tm-wide .hero-r { min-height: 0; }
+  html.tm-wide #dash { height: calc(var(--tm-avail, 640px) / var(--tm-z0, 1)); }
+  /* 주요 업무 카드 — 한 장에 한 장씩: 영상 | 제목 · 설명 · 어떻게, 영상 아래 숫자 세 칸 */
+  html.tm-wide .projects { grid-template-columns: minmax(0, 1fr); }
+  html.tm-wide .proj, html.tm-wide .proj.wide { display: grid; grid-column: auto; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-areas: "pl meta" "pl ttl" "pl hook" "pl how" "facts how"; grid-template-rows: auto auto auto 1fr auto;
+    column-gap: clamp(18px, 2vw, 34px); row-gap: 10px; padding: clamp(14px, 1.5vw, 22px); align-items: start; }
+  html.tm-wide .proj > .player { grid-area: pl; border-radius: 12px; }
+  html.tm-wide .proj .proj-body { display: contents; }
+  html.tm-wide .proj .proj-meta { grid-area: meta; }
+  html.tm-wide .proj h3 { grid-area: ttl; }
+  html.tm-wide .proj .hook { grid-area: hook; }
+  html.tm-wide .proj .how { grid-area: how; }
+  html.tm-wide .proj .facts { grid-area: facts; }
+  html.tm-wide .proj .how-tg { display: none; }
+  /* 줄바꿈 — 마지막 줄에 한두 낱말만 남지 않게(본문), 제목 · 카드 제목은 줄 길이를 고르게. 낱말 + 숫자 붙이기는 topics.js glue */
+  html.tm-wide .tm-stage :is(p, li, dd, blockquote, figcaption, .hook, .fk, .fs, .mp-sub, .tm-pin p) { text-wrap: pretty; }
+  html.tm-wide .tm-stage :is(h2, h3, h4, .cq) { text-wrap: balance; }
+  /* 「주요 업무」 · 「기타 대시보드」 고정 머리(topics.js setPin) — 장마다 같은 머리(사본 copyPins)가 제 장 위에 서 있고, 장과 함께 옆으로 넘어간다 */
+  html.tm-wide .tm-pin { position: absolute; z-index: 4; top: var(--py); left: var(--px); width: calc(var(--tm-pw, 1000px) - 2 * var(--px)); }
+  html.tm-wide .tm-pin-in { max-width: var(--maxw); margin: 0 auto; }
+  html.tm-wide .tm-pin .sec-h { margin-bottom: 0; }
+  /* 기타 대시보드 카드 — 넓은 화면에서는 데모 화면을 더 크게(눈에 띄게) */
+  html.tm-wide .xd { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(20px, 2.4vw, 40px); padding: clamp(16px, 1.8vw, 26px); }
+  html.tm-wide .xd .hook { font-size: 17px; }
+  /* (11-20 셋째) 대시보드 판과 같은 틀 — 그림 4:3 | 오른쪽 정보(높이를 창에 맞춰 촘촘히) */
+  html.tm-wide .xd.xd-full { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: clamp(16px, 2vw, 32px); padding: clamp(10px, 1.2vw, 16px); }
+  html.tm-wide .xd.xd-full .hook { font-size: clamp(14px, 2.1vh, 16px); line-height: 1.55; }
+  /* 카드 하나가 한 장(고정 머리 아래 높이)에 들어가게 — 넘치면 layout() 이 카드를 두 장으로 나눠 4장이 7장이 됐다(1463×800) */
+  html.tm-wide .xd.xd-full .xd-body { gap: clamp(6px, 1.1vh, 11px); }
+  html.tm-wide .xd.xd-full .xd-body > h3 { font-size: clamp(22px, 3.4vh, 30px); }
+  html.tm-wide .xd.xd-full .actions .btn { height: clamp(30px, 4.6vh, 38px); padding: 0 12px; font-size: 13px; }
+  html.tm-wide .xd.xd-full .facts li { padding: clamp(5px, .9vh, 9px) 10px; }
+  html.tm-wide .xd.xd-full .xd-uses { padding: 8px 11px; }
+  html.tm-wide .xd.xd-full .xd-uses li { font-size: 12.5px; line-height: 1.45; }
+  html.tm-wide .xd.xd-full .tip-chip { min-height: clamp(30px, 4.4vh, 40px); padding: 5px 8px; font-size: 13.5px; }
+  html.tm-wide .xd.xd-full .how-pin { padding: 10px 14px; }
+  html.tm-wide .xd.xd-full .how-pd { font-size: 13.5px; line-height: 1.6; min-height: calc(2 * 1.6em); }
+  html.tm-wide .xd.xd-full .xd-shot { width: 100%; max-height: calc(var(--tm-avail, 640px) / var(--tm-z0, 1) - 190px); justify-self: center; }
+  /* 참고 자료 — 여섯 칸으로(머리 + 두 줄이 한 장에) */
+  html.tm-wide .archive { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+  /* ---- 화면 가장자리 화살표(마우스가 가장자리에 가까울 때) · 장 점 · 손짓 안내 */
+  html.tm-wide .tm-edge { position: absolute; z-index: 30; top: 50%; display: grid; place-items: center; width: 42px; height: 42px; margin-top: -21px; padding: 0;
+    border: 1px solid var(--rule-2); border-radius: 50%; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); cursor: pointer;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 28px rgba(12, 26, 43, .16);
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1), border-color .2s; }
+  html.tm-wide .tm-edge svg { width: 16px; height: 16px; }
+  html.tm-wide .tm-edge.prev { left: 8px; transform: translateX(-6px); }
+  html.tm-wide .tm-edge.next { right: 8px; transform: translateX(6px); }
+  html.tm-wide main.near-l .tm-edge.prev:not(:disabled), html.tm-wide main.near-r .tm-edge.next:not(:disabled), html.tm-wide .tm-edge:focus-visible { opacity: 1; pointer-events: auto; transform: none; }
+  html.tm-wide .tm-edge:hover { border-color: var(--accent); color: var(--accent-ink); }
+  html.tm-wide .tm-edge:active { transform: scale(.94); }
+  html.tm-wide .tm-edge .tm-el { position: absolute; top: 50%; transform: translateY(-50%); padding: 5px 10px; border-radius: 8px; background: var(--ink); color: var(--paper);
+    font-size: 12px; font-weight: 650; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  html.tm-wide .tm-edge.prev .tm-el { left: calc(100% + 8px); }
+  html.tm-wide .tm-edge.next .tm-el { right: calc(100% + 8px); }
+  html.tm-wide .tm-edge:hover .tm-el:not(:empty) { opacity: 1; }
+  html.tm-wide .tm-pdots { position: absolute; z-index: 20; left: 50%; bottom: max(5px, calc(var(--py) / 2 - 3px)); transform: translateX(-50%); display: flex; gap: 9px; pointer-events: none; --wh: 5px; }
+  html.tm-wide .tm-pdots i { display: block; width: 5px; height: 5px; border-radius: 99px; background: var(--rule-2); transition: background-color .3s; }
+  html.tm-wide .tm-pdots i.on { background: var(--accent); }   /* 폭은 지렁이 알약이(점 간격 5 → 9px — 쉬는 알약 16px 이 옆 점을 덮지 않게) */
+  html.tm-wide .tm-phead { left: auto; bottom: auto; right: -3.5px; top: clamp(0px, calc(var(--tm-p, 0) * 100% - 3.5px), calc(100% - 7px)); transition: top var(--tm-dur, .7s) var(--tm-ease, ease); }
+  /* 주제가 바뀌어 점 줄을 새로 만들 때 — 넘기는 방향에서 들어온다(가운데 맞춤 translateX(-50%) 를 함께 적는다) */
+  @keyframes tmDotsIn { from { opacity: 0; transform: translate3d(calc(-50% + var(--tm-dir, 1) * 28px), 0, 0); } to { opacity: 1; transform: translate3d(-50%, 0, 0); } }
+  html.tm-wide .tm-pdots.tm-pd-in { animation: tmDotsIn .6s cubic-bezier(.22,.8,.24,1) .12s both; }
+  html.tm-wide .tm-hint { left: calc(50% + var(--gnb-w) / 2); bottom: 30px; }
+  html.tm-wide .tm-hint.off { transform: translate(-50%, 10px); }
+  html.tm-wide main.tm-dragging .tm-edge { opacity: 0 !important; }
+}
+@media screen and (max-height: 760px) {   /* 낮은 창(1280×720 등) — 저작권 줄을 빼 GNB 목록이 스크롤 없이 들어오게 */
+  html.tm-wide .mast .id { font-size: 20px; }
+  html.tm-wide .mast .tm-nav .tm-tab { font-size: 14px; }
+  html.tm-wide .tm-copy { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-track, .tm-panel, .tm-ind, .tm-dots i, .tm-drop, html.tabmode .mast::after, .tm-sub, .tm-pdots i, .tm-edge, .tm-worm, .tm-phead { transition: none !important; }
+  .tm-anim.tm-play, .tm-hint, .tm-hint .h-drag i, .tm-sl > i, .tm-pdots { animation: none !important; }
+}
+@media print {
+  html.tabmode, html.tabmode body { height: auto; overflow: visible; display: block; }
+  html.tabmode main { position: static; }
+  .tm-stage { position: static; overflow: visible; }
+  .tm-track { display: block; transform: none !important; }
+  .tm-panel { height: auto; overflow: visible; opacity: 1 !important; content-visibility: visible; }
+  .tm-inner { padding-bottom: 0; }
+  .tm-idx, .tm-dock, .tm-drop, .tm-hint, .tm-back, .tm-nav, .tm-pager, .tm-copy, .tm-edge, .tm-pdots, .tm-phead { display: none !important; }
+  .tm-anim { animation: none !important; }
+  html.tm-sheet main::after { display: none; }
+}
+
+/* ===== (2026-11-23) 문맥 · 기능 시각화 보강 (본인 「문맥, 기능상 시각화 추가로 찾아서 개선해줘」) =====
+   기타 대시보드 「핵심 기능」 칩이 한 줄에 하나씩 세로로 쌓이던 것 — 위 .xd .how { display: grid }(예전 줄 목록용)가
+   style.css .how.how-tips { display: flex; flex-wrap: wrap } 를 덮었다(같은 특이도 · 이 파일이 뒤에 읽힘, 헤드리스 계산값으로 확인). 칩 목록만 가로로 흐르게 */
+.xd.xd-full .how.how-tips { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
+/* 주요 업무 바로 가기는 장 넘김에서 숨김(GNB 항목 · 목차가 같은 일). 기타 대시보드 연결 줄은 넓은 화면 장 넘김에서만 숨김(첫 카드 장이 길어져 장 수가 늘지 않게) */
+html.tabmode .work-jump { display: none; }
+html.tm-wide .xd-map { display: none; }
