@@ -119,6 +119,8 @@
     $$('circle.enddot, circle.pulse', svg).forEach(c => {
       const k = $$('line.seg', svg).length;
       c.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: base + k * 85, fill: 'backwards' });
+      // (2026-11-26 본판 · 11-29 이 판) 끝점 물결은 한 번만 — 선이 끝점에 닿은 뒤에 퍼지게(움직임 없이 그리면 CSS .pulse 대로 .3초 뒤)
+      if (c.classList.contains('pulse')) c.style.animationDelay = (base + k * 85 + 250) + 'ms';
     });
   }
   function growBars(svg, sel, base, step, originBottom = true) {
@@ -287,10 +289,9 @@
       const w = all[0].getBoundingClientRect().width || 1, k = Math.round(host.scrollLeft / (w + 10));
       $$('i', dots).forEach((d, i) => d.classList.toggle('on', i === Math.min(all.length - 1, k)));
     }); }, { passive: true });
-    let visible = false;
-    if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: 0.2 }).observe(host);
+    // 처음 한 번 그리며 움직이고, 그 뒤로는 마우스를 올릴 때만 다시.
+    // (2026-11-26 본판 · 11-29 이 판, 본인 「장식 애니메이션은 한 번만 돌고 멈추게」 — 예전엔 보이는 동안 12초마다 다시 그렸다)
     setTimeout(() => { cards.forEach((c, i) => setTimeout(() => c._draw(true), i * 180)); rollNumbers(host); }, reduceMotion ? 0 : 500);
-    if (!reduceMotion) setInterval(() => { if (visible && document.visibilityState === 'visible') cards.forEach((c, i) => setTimeout(() => c._draw(true), i * 220)); }, 12000);
   }
   function animateBoard(svg, id) {
     if (id === 'mix') { growBars(svg, 'rect.gcol', 0, 45); $$('path.mixline', svg).forEach(p => { const len = p.getTotalLength(); p.animate?.([{ strokeDasharray: `${len}`, strokeDashoffset: `${len}` }, { strokeDasharray: `${len}`, strokeDashoffset: '0' }], { duration: 900, delay: 950, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'backwards' }); }); }
@@ -1277,24 +1278,31 @@
   }
 
   /* ------------------------------------------------------------ 움직임 예산
-     끝없이 도는 장식 애니메이션(숫자 반짝임 · 띠 쓸림 · 점 깜빡임)은
-       · 화면 밖으로 나가면 멈추고
-       · 다른 탭을 보고 있으면 전부 멈춘다.
-     보고 있는 동안의 움직임은 그대로다 — 노트북 배터리와 발열만 줄인다. */
-  const LOOPERS = '.shine, .pulse, .job.is-now, .job-side .now, .gsweep, .gi-sweep, .mp-group.g-live i';
+     장식 애니메이션(숫자 반짝임 · 띠 쓸림 · 점 깜빡임 · 띠배너 흐름)은 (본판 2026-11-26 · 이 판 11-29 부터) 한 번만 돌고 쉰다
+     (본인 「장식 애니메이션은 한 번만 돌고 멈추게 — 최종적으로 자연스러운 관점으로」 · style.css 맨 끝 「장식 애니메이션은 한 번만」).
+       · 화면 밖에서는 시작 전 그대로 멈춰 두었다가 화면에 들어올 때 그 한 번을 보여 주고
+       · 다른 탭을 보고 있으면 멈춘다.
+     이름은 예전 그대로 LOOPERS — 이제 끝없이 도는 것은 없다. */
+  const LOOPERS = '.shine, .pulse, .job.is-now, .job-side .now, .gsweep, .gi-sweep, .mp-group.g-live i, .tk-track';
   function wireAnimBudget() {
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('anim-idle', !e.isIntersecting)), { rootMargin: '150px 0px' });
       $$(LOOPERS).forEach(n => io.observe(n));
+      // 장 넘김 판 끝 「다음 주제」 띠의 화살표 — topics.js 가 켤 때 만든다. 그 띠에 닿았을 때 두 번 밀어 보인다
+      document.addEventListener('tm:ready', () => $$('.tm-end-a svg').forEach(n => io.observe(n)));
     }
     const hold = () => document.documentElement.classList.toggle('anim-hold', document.hidden);
     document.addEventListener('visibilitychange', hold); hold();
+    // 띠배너가 한 바퀴를 마치면(처음 자리 — 둘째 묶음이 첫 자리에 온 모습과 같다) 움직임을 떼고 손으로 옆으로 밀어 볼 수 있게
+    const tk = $('.ticker');
+    if (tk) tk.addEventListener('animationend', e => { if (e.target.classList.contains('tk-track')) tk.classList.add('tk-done'); });
   }
-  /* (2026-11-28 · 포트폴리오 본판 wireReplay 와 같음) 다시 보기 — 한 번 돌고 쉰 효과(fx.js 의 테두리 빛 fxBeam · 흐르는 글자 fxFlow,
+  /* (2026-11-28 · 포트폴리오 본판 wireReplay 와 같음) 다시 보기 — 한 번 돌고 쉰 장식 · 효과(숫자 반짝임 · 쓸림 · 점, fx.js 의 테두리 빛 fxBeam · 흐르는 글자 fxFlow,
      장 넘김 첫 방문 카드의 안내 그림 pg…)는 그 칸에 마우스를 올리면 처음부터 한 번 더(끝난 것만 · 도는 중이면 그대로).
-     CSS :hover 에서 애니메이션 이름을 바꾸는 방식은 마우스를 뗄 때 원래 이름으로 돌아가며 한 번 더 돌아서 쓰지 않는다. 마우스만 */
-  const REPLAY_HOSTS = '.mp, .hk .kpi, .score, .gcard, .job, .grow-row, .fx-beam, .thesis, .pg-ways li';
-  const REPLAY_NAMES = /^(fxBeam|fxFlow|pg[A-Z]\w*)$/;
+     CSS :hover 에서 애니메이션 이름을 바꾸는 방식은 마우스를 뗄 때 원래 이름으로 돌아가며 한 번 더 돌아서 쓰지 않는다. 마우스만.
+     숫자 반짝임처럼 기다림(delay)이 있는 것은 기다림을 건너뛴다. (11-29) 장식 이름 · .rs-lead 더함(본판 f36e200 과 같게) */
+  const REPLAY_HOSTS = '.mp, .hk .kpi, .rs-lead, .score, .gcard, .job, .grow-row, .fx-beam, .thesis, .pg-ways li';
+  const REPLAY_NAMES = /^(shine|twinkle|jobsweep|nowpulse|gsweep|gisweep|fxBeam|fxFlow|pg[A-Z]\w*)$/;
   function wireReplay() {
     if (!Element.prototype.getAnimations) return;
     document.addEventListener('pointerover', e => {
@@ -1307,23 +1315,97 @@
       });
     }, { passive: true });
   }
+  /* (2026-11-26 본판 f36e200 → 11-29 이 판) 본문 바로가기(index.html 맨 앞 .skip) — 키보드 첫 Tab 에 보이고, 누르면 상단 메뉴를 건너뛰어 본문(<main>)으로 초점.
+     주소에 #main 을 남기지 않는다 — 장 넘김(topics.js) · 방문 분석(track.js)이 #영문 주소를 주제 · 절 이름으로 읽는다.
+     스크롤판은 맨 위(첫 화면)로, 장 넘김은 지금 장 그대로 — 다음 Tab 은 지금 장의 첫 링크(다른 장은 inert 라 건너뜀) */
+  function wireSkip() {
+    const a = $('.skip'), main = $('main'); if (!a || !main) return;
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      if (!document.documentElement.classList.contains('tabmode')) scrollTo({ top: 0, behavior: 'auto' });
+      // 초점을 받을 동안만 tabindex — 늘 달아 두면 본문 아무 데나 마우스로 누를 때마다 <main> 이 초점을 가져간다
+      main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true });
+      main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+    });
+  }
   /* ------------------------------------------------------------ chrome */
   function wireChrome() {
     const root = document.documentElement; const label = $('#themeLabel');
     const names = { system: '자동', light: '라이트', dark: '다크' };
     const cur = () => root.getAttribute('data-theme') || 'system';
     label.textContent = names[cur()];
-    $('#themeBtn').addEventListener('click', e => {
-      const next = { system: 'light', light: 'dark', dark: 'system' }[cur()];
+    /* (본판 2026-11-28 f3df9d9 → 이 판 11-29, 본인 「다크 모드를 기본 화면으로 하고 밝기를 직접 조정」) 테마 단추 = 작은 창 — 테마(다크 · 라이트 · 자동) + 다크 바탕 밝기 4단계.
+       예전엔 누를 때마다 자동 → 라이트 → 다크로 돌았다. 단추를 더하지 않아 상단 바 · 장 넘김 GNB 배치는 그대로.
+       저장 psj-theme = dark · light · system(없으면 다크 — 머리 스크립트), psj-dim = 0 · 2 · 3(1 기본은 지움) — 포트폴리오 본판과 같은 출처라 함께 쓴다.
+       밝기는 html[data-dim](style.css 「다크 바탕 밝기 4단계」). 테마를 바꿀 때는 고른 칸에서 원이 퍼지고(fx.js themeSwap), 밝기는 바로.
+       창 안 키는 창에서 멈춰 장 넘김 방향키 · Space 와 겹치지 않는다 */
+    const DIM = ['어둡게', '기본', '밝게', '더 밝게'], PAPER = ['#05080d', '#0a1019', '#131b27', '#1b2431'];
+    const sysDark = matchMedia('(prefers-color-scheme: dark)');
+    const dimOf = () => { const v = +(root.getAttribute('data-dim') || 1); return v >= 0 && v <= 3 ? v : 1; };
+    const darkNow = () => cur() === 'dark' || (cur() === 'system' && sysDark.matches);
+    const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e2) {} };
+    const tBtn = $('#themeBtn');
+    const pop = document.createElement('div');
+    pop.className = 'theme-pop'; pop.id = 'themePop'; pop.hidden = true;
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '화면 테마 · 바탕 밝기');
+    pop.innerHTML = '<p class="tp-h" id="tpThemeH">화면 테마</p>'
+      + '<div class="tp-seg" role="group" aria-labelledby="tpThemeH">' + ['dark', 'light', 'system'].map(t => `<button type="button" data-t="${t}" aria-pressed="false">${names[t]}</button>`).join('') + '</div>'
+      + '<p class="tp-h"><label for="tpDim">바탕 밝기</label><small id="tpDimNote">다크 화면</small></p>'
+      + '<input type="range" id="tpDim" min="0" max="3" step="1">'
+      + '<div class="tp-ticks" aria-hidden="true">' + DIM.map(n => `<span>${n}</span>`).join('') + '</div>';
+    document.body.appendChild(pop);
+    const range = $('#tpDim', pop), note = $('#tpDimNote', pop);
+    tBtn.setAttribute('aria-haspopup', 'dialog'); tBtn.setAttribute('aria-expanded', 'false'); tBtn.setAttribute('aria-controls', 'themePop');
+    const syncMeta = () => { const t = cur(), pc = PAPER[dimOf()]; $$('meta[name="theme-color"]').forEach(m => { m.content = t === 'light' ? '#f3f5f9' : (t === 'dark' || /dark/.test(m.media)) ? pc : '#f3f5f9'; }); };
+    const sync = () => {
+      const t = cur(), d = dimOf(), dk = darkNow();
+      label.textContent = names[t];
+      $$('[data-t]', pop).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+      range.value = d; range.disabled = !dk; range.setAttribute('aria-valuetext', DIM[d]);
+      note.textContent = dk ? DIM[d] : '다크에서만';
+      pop.classList.toggle('tp-light', !dk);
+      $$('.tp-ticks span', pop).forEach((s, i) => s.classList.toggle('on', i === d));
+      syncMeta();
+    };
+    const place = () => {
+      const r = tBtn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, m = 8;
+      let left, top;
+      if (root.classList.contains('tm-wide')) { const g = tBtn.closest('.mast'); left = (g ? g.getBoundingClientRect().right : r.right) + m; top = r.bottom - ph; }   // 장 넘김 넓은 화면 — 왼쪽 GNB 바깥, 단추 높이에 맞춰
+      else { left = r.right - pw; top = r.bottom + m; if (top + ph > innerHeight - m) top = r.top - ph - m; }
+      pop.style.left = Math.round(Math.min(Math.max(m, left), innerWidth - pw - m)) + 'px';
+      pop.style.top = Math.round(Math.min(Math.max(m, top), innerHeight - ph - m)) + 'px';
+    };
+    const openPop = () => { sync(); pop.hidden = false; tBtn.setAttribute('aria-expanded', 'true'); place(); const on = $('[data-t][aria-pressed="true"]', pop); (on || $('[data-t]', pop)).focus({ preventScroll: true }); };
+    const closePop = refocus => { if (pop.hidden) return; pop.hidden = true; tBtn.setAttribute('aria-expanded', 'false'); if (refocus) tBtn.focus({ preventScroll: true }); };
+    tBtn.addEventListener('click', () => { pop.hidden ? openPop() : closePop(); });
+    pop.addEventListener('click', e => {
+      const b = e.target.closest('[data-t]'); if (!b) return;
+      const next = b.dataset.t; if (next === cur()) return;
       const apply = () => {
         if (next === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
-        try { next === 'system' ? localStorage.removeItem('psj-theme') : localStorage.setItem('psj-theme', next); } catch (e2) {}
-        label.textContent = names[next];
+        store('psj-theme', next);   // 「자동」도 적는다 — 안 적으면 다음에 다크로 시작한다
+        sync();
         window.MOTION && window.MOTION.redrawAll();
       };
-      // (2026-11-28 · 포트폴리오 본판과 같음) 단추 자리에서 원이 퍼지며 바뀐다(assets/fx.js themeSwap — View Transitions 가 없거나 효과를 끄면 바로 바뀜)
-      if (window.FX && window.FX.themeSwap) window.FX.themeSwap(apply, e.currentTarget); else apply();
+      // (2026-11-28 · 포트폴리오 본판과 같음) 고른 칸에서 원이 퍼지며 바뀐다(assets/fx.js themeSwap — View Transitions 가 없거나 효과를 끄면 바로 바뀜)
+      if (window.FX && window.FX.themeSwap) window.FX.themeSwap(apply, b); else apply();
     });
+    range.addEventListener('input', () => {
+      const v = +range.value;
+      if (v === 1) root.removeAttribute('data-dim'); else root.setAttribute('data-dim', String(v));
+      store('psj-dim', v === 1 ? null : String(v));
+      sync();
+    });
+    pop.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation(); });   // 장 넘김 키(← → Space)와 겹치지 않게
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); closePop(true); } }, true);
+    // 바깥 누름 → 닫기. 테마 전환 0.7초(fx-vt — 화면이 사진으로 덮여 무엇을 눌러도 html 로 잡힘) 동안은 닫지 않는다(연달아 고를 때 창이 닫히던 것)
+    document.addEventListener('pointerdown', e => { if (!pop.hidden && !root.classList.contains('fx-vt') && !pop.contains(e.target) && !tBtn.contains(e.target)) closePop(); }, true);
+    pop.addEventListener('focusout', e => { if (!pop.hidden && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== tBtn) closePop(); });
+    addEventListener('resize', () => closePop());
+    document.addEventListener('tm:nav', () => closePop());
+    document.addEventListener('tm:mode', () => closePop());
+    (sysDark.addEventListener ? sysDark.addEventListener('change', sync) : sysDark.addListener(sync));
+    sync();
     /* 인쇄 전 지연 로딩 이미지를 먼저 받는다 — 맨 위에서 바로 「PDF」를 누르면 아직 안 받은 이미지가 빈 칸으로 찍히던 것 방지.
        다 받았으면 바로, 아니면 최대 2.5초 기다렸다가 인쇄 창을 연다 */
     const loadLazy = () => {
@@ -1541,6 +1623,7 @@
   wireTop();
   wireAnimBudget();
   wireReplay();
+  wireSkip();
   wireMeta();
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);

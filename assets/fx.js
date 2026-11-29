@@ -1,7 +1,7 @@
 /* =========================================================================
    FX — 모션 · 시각 효과 도구 상자 (2026-11-23 본인 「웹디자인 스킬 · 툴 보강 — 모션 그래픽 · 삐까뻔쩍한 것들로 퀄리티를 확」)
    CLAUDE.md 5-8 · 작업 규칙 .claude/skills/web-motion/SKILL.md · 점검 .claude/skills/web-motion/scripts/fx-audit.js
-   ※ 프리랜서판(이 저장소) — 포트폴리오 본판(sjpark-growth.github.io) origin/main fea3d56(2026-11-28)의 fx.js 복사본.
+   ※ 프리랜서판(이 저장소) — 포트폴리오 본판(sjpark-growth.github.io) origin/main 311344c(2026-11-29 — 첫 화면 빛 고침 61ba963 · 9e0f6c7 · 311344c 포함)의 fx.js 복사본.
      다른 곳은 본판과 같고 TILT · MAG 에 이 판에만 있는 칸(서비스 .svc · 계약 형태 .plan · 문의 단추 .cta-btn)을 더했다. 본판에서 고치면 다시 복사하고 이 두 줄만 다시 더한다(CLAUDE.md 5-3)
 
    효과는 모두 「덧그림」이다 — 배치(크기 · 위치 · 줄바꿈)를 바꾸지 않고 transform · opacity · 캔버스 · 가상 요소만 쓴다.
@@ -72,6 +72,9 @@
 
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const tabmode = () => root.classList.contains('tabmode');
+  // 「첫 화면 빛 구역」인가 — 첫 화면 빛(aurora)의 마우스 효과가 켜지고 화면 전체 마우스 빛(spot)은 꺼지는 곳. 기본은 .hero 안,
+  // 넓은 화면 장 넘김에서는 aurora 가 무대를 넓힌 장 전체(아래 fit — 2026-11-29)로 바꿔 끼운다. 두 효과가 같은 경계를 쓴다
+  let heroAt = t => !!(t && t.closest && t.closest('.hero'));
   const lerp = (a, b, k) => a + (b - a) * k;
 
   /* CSS 색(이름 · hex · rgb · color-mix 무엇이든) → [r, g, b] 0~1 */
@@ -93,6 +96,8 @@
   (sysDark.addEventListener ? sysDark.addEventListener('change', () => themeSubs.forEach(f => f())) : sysDark.addListener(() => themeSubs.forEach(f => f())));
 
   /* =========================================================== aurora */
+  // 셰이더 색 = 빛 덩어리 넷(b1~b4)의 가중 평균. 넷이 모두 멀면(가중치 합 w → 0) 색이 검정으로 떨어지므로 그곳은 투명하게(a *= smoothstep(0, .003, w)) —
+  // 안 하면 「핵심 과업」 칸 둘레 테두리 빛(halo)이 라이트 테마에서 회색 얼룩이 된다(2026-11-29 교차 검증, CLAUDE.md 5-8)
   const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
   const FS = `precision mediump float;
 varying vec2 v;
@@ -118,6 +123,7 @@ void main(){
   vec3 col=(C1*b1+C2*b2+C3*b3+C1*b4*.8)/w;
   col=mix(col,C3,smoothstep(.45,.9,f)*.35);
   float a=clamp(w*.85+halo*.45,0.,1.)*(.6+.55*smoothstep(.28,.82,f));
+  a*=smoothstep(0.,.003,w);
   vec2 mp=vec2(M.x*asp,M.y); float ml=exp(-dot(p-mp,p-mp)/.05)*M.z;
   col=mix(col,C2,ml*.45); a=max(a,ml*.65);
   float pr=max(inside(P[0],v),max(inside(P[1],v),inside(P[2],v)));
@@ -181,7 +187,34 @@ void main(){
       S.alpha = [parseFloat(tok('--fx-a-max')) || .9, parseFloat(tok('--fx-a-text')) || .4];
       if (RM.matches) draw(performance.now());
     };
+    // (2026-11-29 본인 「장으로 볼 때 첫 페이지 흐린 광원 효과 우측이 짤린다」) 넓은 화면 장 넘김(html.tm-wide)은 .tm-inner 가 장 안쪽 여백(--px · --py)을 두고
+    // 첫 화면(.hero)을 그 안에 넣어, 무대(.hero 크기)가 여백 띠에서 잘렸다 — 1463×800 은 「핵심 과업」 칸 오른쪽 끝과 무대 오른쪽 끝이 같은 1420px 라
+    // 빛이 칼로 자른 듯 끊기고 오른쪽 43px · 위아래 27px 가 비었다. 그래서 무대를 그 장(.tm-inner 테두리 상자 — 여러 단이라 .hero 가 든 단 한 칸) 전체로 넓힌다.
+    // 덧그림(absolute · 장 상자 안)이라 장 나눔 · 배치는 그대로. 절 배율(zoom)이 걸리면 화면 px ÷ 배율 = 무대 안 px. 스크롤판 · 좁은 화면 장 넘김은 inset 0(원래대로)
+    let zone = null;   // 무대가 덮는 장(.tm-inner — 넓은 화면 장 넘김일 때만) — 마우스 구역(heroAt)이 이 안의 무대 상자까지 넓어진다
+    heroAt = (t, x, y) => {
+      if (!t || !t.closest) return false;
+      if (t.closest('.fx-host')) return true;
+      if (!zone || !(zone.contains(t) || t.closest('.tm-edge'))) return false;   // 장 가장자리 넘김 화살표(.tm-edge)는 장 밖 요소지만 무대 위에 뜬다
+      const r = stage.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+    };
+    const fit = () => {
+      let ins = '';
+      const inner = root.classList.contains('tm-wide') && host.closest('.tm-inner');
+      if (inner && stage.clientWidth) {
+        const pr = inner.getBoundingClientRect(), hb = host.getBoundingClientRect(), z = stage.getBoundingClientRect().width / stage.clientWidth;
+        if (pr.width && pr.height && z > 0) {
+          const L = pr.left + Math.max(0, Math.floor((hb.left - pr.left + 1) / pr.width)) * pr.width;   // .hero 가 든 단(장)의 왼쪽 끝
+          const o = v => (-Math.max(0, v) / z).toFixed(1) + 'px';
+          ins = [o(hb.top - pr.top), o(L + pr.width - hb.right), o(pr.bottom - hb.bottom), o(hb.left - L)].join(' ');
+        }
+      }
+      if (stage.style.inset !== ins) stage.style.inset = ins;
+      zone = ins ? inner : null;
+      if (tabmode() && cv.style.transform) cv.style.transform = '';   // 스크롤판 시차(아래 scroll)로 밀어 둔 캔버스 — 장 넘김에서는 scroll 처리가 건너뛰어 그대로 남았다
+    };
     const place = () => {
+      fit();
       const hr = stage.getBoundingClientRect(); if (!hr.width || !hr.height) return;
       const w = Math.max(2, Math.round(cv.clientWidth * SCALE)), h = Math.max(2, Math.round(cv.clientHeight * SCALE));
       if (w !== S.w || h !== S.h) { S.w = cv.width = w; S.h = cv.height = h; gl.viewport(0, 0, w, h); }
@@ -195,7 +228,7 @@ void main(){
       const g = (fb || host).getBoundingClientRect();
       stage.style.setProperty('--fx-fx', ((g.left + g.width / 2 - hr.left) / hr.width * 100).toFixed(1) + '%');
       stage.style.setProperty('--fx-fy', ((g.top + g.height / 2 - hr.top) / hr.height * 100).toFixed(1) + '%');
-      if (RM.matches || !S.vis || S.rest) draw(performance.now());   // 캔버스 크기를 바꾸면 지워지므로 쉬는 중에도 한 장 다시
+      if (RM.matches || !S.vis || S.rest || still) draw(performance.now());   // 캔버스 크기를 바꾸면 지워지므로 쉬는 중에도 한 장 다시 — 성능이 모자라 멈춘 한 장(still)도(2026-11-29 교차 검증: 창 크기 · 보기 전환 뒤 빛이 사라졌다)
     };
     function draw(now) {
       if (!S.col || gl.isContextLost()) return;
@@ -238,23 +271,27 @@ void main(){
     afterPrint(run);
     if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(place)).observe(host);
     addEventListener('resize', () => requestAnimationFrame(place));
-    document.addEventListener('tm:mode', () => setTimeout(place, 60));
-    onTheme(() => requestAnimationFrame(() => { colors(); if (S.rest) draw(performance.now()); wake(); }));
+    ['tm:mode', 'tm:ready', 'tm:stop'].forEach(ev => document.addEventListener(ev, () => setTimeout(place, 60)));   // 장 넘김 켜고 끄기 · 넓은/좁은 배치 바뀜 — 무대 넓이(fit)도 다시
+    onTheme(() => requestAnimationFrame(() => { colors(); if (S.rest || still) draw(performance.now()); wake(); }));   // still 은 루프가 다시 돌지 않으므로 새 색으로 한 장
     RM.addEventListener && RM.addEventListener('change', () => { colors(); place(); wake(); });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.classList.add('fx-nogl'); });
     cv.addEventListener('webglcontextrestored', () => { stage.classList.remove('fx-nogl'); if (build()) { colors(); place(); wake(); } });
-    // 마우스 — 빛이 따라오고 점 격자가 켜진다(마우스만)
+    // 마우스 — 빛이 따라오고 점 격자가 켜진다(마우스만). 구역은 heroAt(.hero 안 · 넓은 화면 장 넘김은 넓힌 무대 전체) — 예전엔 .hero 에만 달아,
+    // 무대를 넓힌 띠(장 안쪽 여백)에서는 이 효과가 꺼지고 화면 전체 마우스 빛(spot)이 빛 캔버스 아래에서 흐리게 켜졌다(2026-11-29)
     if (FINE.matches) {
-      let gr = 0, gx = 0, gy = 0;
-      host.addEventListener('pointermove', e => {
+      let gr = 0, gx = 0, gy = 0, inside = false;
+      const leave = () => { inside = false; if (gr) { cancelAnimationFrame(gr); gr = 0; } S.mt[2] = 0; stage.classList.remove('fx-lit'); if (!S.rest) run(); };   // 대기 중인 켜기 예약도 지움(떠난 뒤 다시 켜지지 않게)
+      addEventListener('pointermove', e => {
         if (e.pointerType !== 'mouse') return;
+        if (!heroAt(e.target, e.clientX, e.clientY)) { if (inside) leave(); return; }
+        inside = true;
         const r = stage.getBoundingClientRect();
         S.mt = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 1];
         if (performance.now() - S.wake > 400) wake();
         gx = e.clientX - r.left; gy = e.clientY - r.top;
         if (!gr) gr = requestAnimationFrame(() => { gr = 0; stage.style.setProperty('--fx-gx', gx.toFixed(0) + 'px'); stage.style.setProperty('--fx-gy', gy.toFixed(0) + 'px'); stage.classList.add('fx-lit'); });
       }, { passive: true });
-      host.addEventListener('pointerleave', () => { S.mt[2] = 0; stage.classList.remove('fx-lit'); if (!S.rest) run(); });
+      document.addEventListener('mouseout', e => { if (inside && !e.relatedTarget) leave(); });   // 창 밖으로
     }
     // 스크롤 — 첫 화면이 올라가는 동안 빛은 조금 느리게(시차)
     let sr = 0;
@@ -348,7 +385,7 @@ void main(){
           절 안에 같은 층을 하나 더(절 = position relative · isolation, 층 = absolute inset 0 · 넘침 자름 · z-index −1). 장 넘김에서는 절 바탕이 투명이라 숨김(CSS).
      ①② 모두 같은 화면 좌표 · 같은 22px 점 격자로 놓아 절 경계에서 끊김 없이 이어진다. 움직임은 translate 만(합성 — 다시 그리기 없음):
      바깥 440px 원(가장자리 흐림 마스크 · 옅은 빛)을 마우스 자리로, 안쪽 점 무늬는 (화면 위치 mod 22)만큼 되밀어 점이 화면 격자에 고정된 채 둘레만 켜진다.
-     첫 화면(.hero) 위에서는 숨김(첫 화면 빛이 따로 함) · 데모 창 iframe 안 · 창 밖 · 다른 탭 · 인쇄에서 숨김. 마우스만(FINE) · 동작 줄이기에서는 만들지 않음(start). */
+     첫 화면 빛 구역(heroAt — .hero 위, 넓은 화면 장 넘김은 넓힌 무대 전체)에서는 숨김(첫 화면 빛이 따로 함) · 데모 창 iframe 안 · 창 밖 · 다른 탭 · 인쇄에서 숨김. 마우스만(FINE) · 동작 줄이기에서는 만들지 않음(start). */
   function spot() {
     const R = 220, G = 22;
     const mk = () => { const el = document.createElement('div'); el.className = 'fx-spot'; el.setAttribute('aria-hidden', 'true'); el.appendChild(document.createElement('i')); return el; };
@@ -387,7 +424,7 @@ void main(){
       if (e.pointerType !== 'mouse' || printing) { show(false); return; }
       x = e.clientX; y = e.clientY;
       const t = e.target;
-      show(!!(t && t.closest) && !t.closest('.hero, iframe'));
+      show(!!(t && t.closest) && !heroAt(t, x, y) && !t.closest('iframe'));   // 첫 화면 빛 구역(heroAt)에서는 첫 화면 빛이 맡는다
     };
     addEventListener('pointermove', onPtr, { passive: true });
     addEventListener('pointerover', onPtr, { passive: true });       // 스크롤 · 장 넘김으로 아래가 바뀔 때(첫 화면에 들어오고 나감)

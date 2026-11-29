@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1a2b'/%3E%3Cpath d='M7 22 L13 15 L18 18 L25 9' fill='none' stroke='%238b9bff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 색 · 글꼴 토큰은 한국어판과 같은 파일에서 가져온다 (외부 요청 없음) -->
-<link rel="stylesheet" href="assets/style.css?v=202611292003">
+<link rel="stylesheet" href="assets/style.css?v=202611292238">
 <style>
   /* 영문 요약은 한 장짜리라 한국어판 레이아웃을 쓰지 않는다 — 토큰만 빌려 쓰고 배치는 여기서 한다 */
   body { background: var(--paper); color: var(--ink); font-family: var(--f-sans); line-height: 1.6; margin: 0; }
@@ -110,10 +110,19 @@
 </style>
 <script>
   /* 테마: 한국어판과 같은 저장값(psj-theme)을 먼저 찍어 깜빡임을 막는다 */
-  try { var t = localStorage.getItem('psj-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  /* (본판 2026-11-28 f3df9d9 → 이 판 11-29) 저장된 선택이 없으면 다크로 시작. psj-theme = dark · light · system(자동), psj-dim = 0 · 2 · 3(다크 바탕 밝기 — 한국어판 테마 창). theme-color 도 맞춘다 */
+  (function () { var h = document.documentElement, t = null, d = null;
+    try { t = localStorage.getItem('psj-theme'); d = localStorage.getItem('psj-dim'); } catch (e) {}
+    if (t !== 'light' && t !== 'system') t = 'dark';
+    if (t !== 'system') h.setAttribute('data-theme', t);
+    if (d === '0' || d === '2' || d === '3') h.setAttribute('data-dim', d); else d = '1';
+    var pc = ['#05080d', '#0a1019', '#131b27', '#1b2431'][+d], ms = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < ms.length; i++) { var dk = /dark/.test(ms[i].media); ms[i].content = t === 'light' ? '#f3f5f9' : (t === 'dark' || dk) ? pc : ms[i].content; }
+  })();
 </script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <header class="mast" id="top">
   <div class="shell">
@@ -128,7 +137,7 @@
     <div class="tools">
       <button class="iconbtn" id="themeBtn" type="button" aria-label="Change color theme">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
-        <span id="themeLabel">Auto</span>
+        <span id="themeLabel">Dark</span>
       </button>
       <a class="iconbtn go hot" href="./" hreflang="ko" title="Full page in Korean — channel charts, case videos, services and FAQ"><span class="lg">Full page </span>(KO) ↗</a>
       <a class="iconbtn go" href="dashboard-demo.html?video&amp;explore&amp;r=1103" target="_blank" rel="noopener" title="Live demo of the performance dashboard (numbers are dummy values)"><span class="lg">Live </span>demo ↗</a>
@@ -140,7 +149,7 @@
   </div>
 </header>
 
-<main class="en">
+<main class="en" id="main">
 
   <div class="en-top">
     <img class="en-photo" src="assets/profile.jpg" alt="Seongjoon Park" width="104" height="139">
@@ -295,6 +304,15 @@
 
 </main>
 <script>
+  /* (2026-11-29, 본판 f36e200 과 같음) 본문 바로가기 — 주소(#main)를 남기지 않고 본문으로 초점만(app.js wireSkip 과 같은 동작) */
+  (function () {
+    var a = document.querySelector('.skip'), m = document.getElementById('main'); if (!a || !m) return;
+    a.addEventListener('click', function (e) {
+      e.preventDefault(); scrollTo({ top: 0 });
+      m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true });   // 초점을 받을 동안만(늘 달면 본문을 누를 때마다 <main> 이 초점을 가져간다)
+      m.addEventListener('blur', function () { m.removeAttribute('tabindex'); }, { once: true });
+    });
+  })();
   /* 테마 버튼 · PDF 버튼 — 한국어판(app.js wireChrome)과 같은 동작 */
   (function () {
     var root = document.documentElement, label = document.getElementById('themeLabel');
@@ -302,9 +320,9 @@
     var cur = function () { return root.getAttribute('data-theme') || 'system'; };
     label.textContent = names[cur()];
     document.getElementById('themeBtn').addEventListener('click', function () {
-      var next = { system: 'light', light: 'dark', dark: 'system' }[cur()];
+      var next = { dark: 'light', light: 'system', system: 'dark' }[cur()];   // (11-29, 본판 11-28 과 같음) 기본 다크 — 다크 → 라이트 → 자동(바탕 밝기는 한국어판 테마 창에서 고른 값을 따름)
       if (next === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
-      try { next === 'system' ? localStorage.removeItem('psj-theme') : localStorage.setItem('psj-theme', next); } catch (e) {}
+      try { localStorage.setItem('psj-theme', next); } catch (e) {}   // 「자동」도 적는다 — 안 적으면 다음에 다크로 시작
       label.textContent = names[next];
     });
     /* (2026-11-05) 저장되는 PDF 파일 이름 — 인쇄하는 동안만 문서 제목을 Seongjoon_Park_Performance_Marketer_EN_YYYYMM 으로(한국어판 printTitle 과 같은 방식), 끝나면 되돌린다 */
@@ -327,6 +345,6 @@
   })();
 </script>
 <!-- (2026-11-29) 방문 흐름 분석 — 공개 주소에서만 GTM(GA4 · Clarity)을 받는다. 로컬 · 점검에서는 외부 요청 0. CLAUDE.md 8절 -->
-<script src="assets/track.js?v=202611292003"></script>
+<script src="assets/track.js?v=202611292238"></script>
 </body>
 </html>

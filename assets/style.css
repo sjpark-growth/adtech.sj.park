@@ -55,16 +55,16 @@
     --paper:      #0a1019;
     --surface:    #111a26;
     --sunk:       #172232;
-    --ink:        #e9eef6;
-    --ink-2:      #aab6c7;
+    --ink:        #eff3f9;   /* (본판 11-28 · 이 판 11-29 「다크 글자 좀만 밝게」) #e9eef6 → */
+    --ink-2:      #c3ccd9;   /* #aab6c7 → (본문 대비 7.8 → 9.9) */
     --ink-3:      #707f94;
     --rule:       #1f2b3c;
     --rule-2:     #2e3d52;
     --ring:       rgba(255,255,255,0.08);
     --accent:     #8b9bff;
-    --accent-ink: #a9b5ff;
+    --accent-ink: #b7c1ff;   /* #a9b5ff → */
     --accent-soft:#1b2447;
-    --before:     #5d6b80;
+    --before:     #7f8da2;   /* 줄 그은 옛 숫자 #5d6b80(3.0:1) → 4.8:1 */
     --c-1p:   #3987e5;
     --c-3p:   #d95926;
     --c-nv:   #199e70;
@@ -85,16 +85,16 @@
   --paper:      #0a1019;
   --surface:    #111a26;
   --sunk:       #172232;
-  --ink:        #e9eef6;
-  --ink-2:      #aab6c7;
+  --ink:        #eff3f9;   /* (본판 11-28 · 이 판 11-29 「다크 글자 좀만 밝게」) #e9eef6 → */
+  --ink-2:      #c3ccd9;   /* #aab6c7 → (본문 대비 7.8 → 9.9) */
   --ink-3:      #707f94;
   --rule:       #1f2b3c;
   --rule-2:     #2e3d52;
   --ring:       rgba(255,255,255,0.08);
   --accent:     #8b9bff;
-  --accent-ink: #a9b5ff;
+  --accent-ink: #b7c1ff;   /* #a9b5ff → */
   --accent-soft:#1b2447;
-  --before:     #5d6b80;
+  --before:     #7f8da2;   /* 줄 그은 옛 숫자 #5d6b80(3.0:1) → 4.8:1 */
   --c-1p:   #3987e5;
   --c-3p:   #d95926;
   --c-nv:   #199e70;
@@ -1371,8 +1371,8 @@ body { overflow-x: clip; }
    WCAG AA 기준(본문 4.5:1)에 못 미쳤다. #7d8ba0 → #5f6d82 로 4.65:1.
    다크 모드 값(#707f94, 4.68:1)은 그대로 둔다. */
 :root { --ink-3: #5f6d82; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink-3: #707f94; } }
-:root[data-theme="dark"] { --ink-3: #707f94; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink-3: #9ca8ba; } }   /* (본판 11-28 · 이 판 11-29) #707f94 → 밝게(바탕 밝기 「더 밝게」에서도 4.5:1 넘게) */
+:root[data-theme="dark"] { --ink-3: #9ca8ba; }
 :root[data-theme="light"] { --ink-3: #5f6d82; }
 
 /* ===== (2026-09-20) 연락처 아래 칸이 4개(찾고 있는 자리 · 자격 · 학력 · 기타)로 늘어 =====
@@ -2457,3 +2457,73 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 }
 /* 장 → 스크롤로 돌아왔을 때 카드 머리가 상단 바 아래에 가리지 않게 */
 .proj[id] { scroll-margin-top: calc(var(--mast-h, 64px) + 8px); }
+
+/* ===== (2026-11-26 본판 f36e200 → 2026-11-29 프리랜서판에 옮김, 본인 「개선사항 모두 적용해줘」) 장식 애니메이션은 한 번만 =====
+   끝없이 돌던 장식(띠배너 흐름 · 숫자 빛 지나감 ✦ · 「문의」 메뉴 맥박 · 재직 중 쓸림 · 점 깜빡임 · 경력 막대 · 그로스 그림 쓸림 · 차트 끝점 물결)을
+   한 번만 보여 주고 쉰 모양(처음 모양)으로 둔다 — WCAG 2.2.2(5초 넘게 저절로 움직이는 것에 멈춤 수단). 화면 밖에서는 시작 전 그대로 멈춰 있다가
+   화면에 들어올 때 그 한 번이 돈다(app.js wireAnimBudget · LOOPERS). 칸에 마우스를 올리면 한 번 더(app.js wireReplay).
+   첫 화면 차트의 12초마다 다시 그리기도 뺐다(app.js renderBoard). 동작 줄이기 · 인쇄는 예전 그대로(움직임 없음). 데모 파일 안의 움직임은 그대로 */
+.shine, .shine::after, .pop { animation-iteration-count: 1; animation-fill-mode: both; }
+.job.is-now::after, .gsweep, .gi-sweep { animation-iteration-count: 1; animation-fill-mode: both; }
+.job-side .now::before, .tk-live i, .mp-group.g-live i { animation-iteration-count: 1; }
+.pulse { animation: ping 2.4s ease-out .3s 1 both; }   /* 끝점 물결 — 움직이며 그릴 때는 선이 끝점에 닿은 뒤(app.js animateSegs 가 delay 를 적는다) */
+.mast nav a.nav-hot { animation-iteration-count: 1; }
+.mast nav a.nav-hot::before { animation-delay: 1.2s; animation-iteration-count: 2; }   /* 점 깜빡임 두 번 = 맥박 한 번(2.8초)과 같은 길이 */
+/* 띠배너 — 같은 빠르기로 한 바퀴(둘째 묶음이 첫 자리에 오면 처음 모습과 같다), 끝 3초는 서서히 멈춘다(속도가 끊기지 않게 — 2차 감속 곡선).
+   다 돌면 app.js 가 .tk-done 을 붙여 움직임을 떼고 둘째 묶음을 숨긴 뒤 옆으로 밀어 볼 수 있게(스크롤 막대는 숨김). 마우스를 올리면 멈추는 것은 그대로 */
+.tk-track { animation: tkOnce 71.5s 1 both; }
+@keyframes tkOnce {
+  0% { transform: none; animation-timing-function: linear; }
+  95.8% { transform: translateX(-48.93%); animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+  100% { transform: translateX(-50%); }
+}
+.ticker.tk-done .tk-track { animation: none; will-change: auto; }
+.ticker.tk-done .tk-run + .tk-run { display: none; }
+.ticker.tk-done .tk-viewport { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ticker.tk-done .tk-viewport::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .tk-run + .tk-run { display: none; } }   /* 움직이지 않을 때는 같은 묶음이 두 번 보이지 않게 */
+.job-side .now::before { animation-fill-mode: both; }   /* 끝난 뒤에도 남겨 둬야 칸에 마우스를 올릴 때 다시 돈다(wireReplay — 끝나고 사라진 애니메이션은 되감을 수 없다) */
+
+/* ===== (2026-11-26 본판 f36e200 → 2026-11-29 프리랜서판) 본문 바로가기 =====
+   키보드로 들어오면 첫 Tab 에 왼쪽 위로 내려온다(마우스 · 손가락으로는 안 보임 · 읽기 프로그램은 늘 읽음). 누르면 상단 메뉴를 건너뛰어 본문으로(app.js wireSkip · en.html 끝 스크립트).
+   본문(<main tabindex=-1>)은 초점을 받아도 테두리를 그리지 않는다 — 다음 Tab 부터 평소 초점 표시. 인쇄 · PDF 에는 없음 */
+.skip { position: fixed; left: 12px; top: 10px; z-index: 140; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--paper);
+  font-size: 14px; font-weight: 700; line-height: 1.2; text-decoration: none; box-shadow: 0 10px 28px rgba(12, 26, 43, .25);
+  transform: translateY(calc(-100% - 24px)); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.skip:focus { transform: none; outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip:focus:not(:focus-visible) { transform: translateY(calc(-100% - 24px)); outline: none; }
+main:focus { outline: none; }
+@media print { .skip { display: none !important; } }
+
+/* ===== (본판 2026-11-28 f3df9d9 → 이 판 11-29) 다크 바탕 밝기 4단계 — 본인 「다크 모드를 기본 화면으로 하고 밝기를 직접 조정」 =====
+   html[data-dim] 0 어둡게 · (1 기본 = 속성 없음, 위 다크 토큰 그대로) · 2 밝게 · 3 더 밝게 — 바탕 · 칸 · 선 · 차트 격자만 바꾸고 글자색은 그대로.
+   고르는 곳: 테마 단추를 누르면 여는 창(app.js wireChrome · 아래 .theme-pop), 저장 localStorage psj-dim(머리 스크립트 index · en 이 첫 그리기 전에 찍음 —
+   포트폴리오 본판과 같은 출처라 저장값을 함께 쓴다). 라이트 · 인쇄에는 안 먹는다(다크 선택자 안에서만 · 인쇄는 인쇄용 색) */
+:root[data-theme="dark"][data-dim="0"] { --paper: #05080d; --surface: #0b121b; --sunk: #111a26; --rule: #182233; --rule-2: #26334a; --grid: #141d2b; --axis: #26334a; --accent-soft: #151c3a; --player-bg: #030609; }   /* 어둡게 */
+:root[data-theme="dark"][data-dim="2"] { --paper: #131b27; --surface: #1a2433; --sunk: #212c3d; --rule: #2a374a; --rule-2: #3a4a62; --grid: #253245; --axis: #3a4a62; --accent-soft: #222c55; --player-bg: #0d141e; }   /* 밝게 */
+:root[data-theme="dark"][data-dim="3"] { --paper: #1b2431; --surface: #232e3e; --sunk: #2b374a; --rule: #35435a; --rule-2: #465872; --grid: #2e3c51; --axis: #465872; --accent-soft: #293463; --player-bg: #141c28; }   /* 더 밝게 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-dim="0"] { --paper: #05080d; --surface: #0b121b; --sunk: #111a26; --rule: #182233; --rule-2: #26334a; --grid: #141d2b; --axis: #26334a; --accent-soft: #151c3a; --player-bg: #030609; }
+  :root:not([data-theme="light"])[data-dim="2"] { --paper: #131b27; --surface: #1a2433; --sunk: #212c3d; --rule: #2a374a; --rule-2: #3a4a62; --grid: #253245; --axis: #3a4a62; --accent-soft: #222c55; --player-bg: #0d141e; }
+  :root:not([data-theme="light"])[data-dim="3"] { --paper: #1b2431; --surface: #232e3e; --sunk: #2b374a; --rule: #35435a; --rule-2: #465872; --grid: #2e3c51; --axis: #465872; --accent-soft: #293463; --player-bg: #141c28; }
+}
+
+/* 테마 · 바탕 밝기 창 — 테마 단추(#themeBtn)를 누르면 연다(상단 바 · 장 넘김 GNB 단추 수 그대로). 바깥 누름 · Esc · 창 크기 바뀜 · 장 넘김에서 닫힘. 인쇄에 없음 */
+.theme-pop { position: fixed; left: 0; top: 0; z-index: 60; width: 252px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px 14px 12px;
+  border-radius: 14px; background: var(--surface); border: 1px solid var(--rule-2); box-shadow: var(--shadow); color: var(--ink); font-size: 13px; line-height: 1.4; }
+.theme-pop[hidden] { display: none; }
+.tp-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.tp-h small { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.tp-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 0 0 14px; padding: 3px; border-radius: 10px; background: var(--sunk); }
+.tp-seg button { appearance: none; border: 0; margin: 0; padding: 7px 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; }
+.tp-seg button:hover { color: var(--ink); }
+.tp-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
+.theme-pop :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-pop input[type="range"] { display: block; width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
+.theme-pop input[type="range"]:disabled { opacity: .45; }
+.tp-ticks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 4px; font-size: 11.5px; color: var(--ink-3); text-align: center; }
+.tp-ticks span:first-child { text-align: left; }
+.tp-ticks span:last-child { text-align: right; }
+.tp-ticks .on { color: var(--accent-ink); font-weight: 700; }
+.theme-pop.tp-light .tp-ticks .on { color: var(--ink-3); font-weight: 500; }
+@media print { .theme-pop { display: none !important; } }
