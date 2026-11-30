@@ -66,7 +66,12 @@
 
   var dl = W.dataLayer = W.dataLayer || [];
   if (live) dl.push({ 'gtm.start': now(), event: 'gtm.js' });     // 표준 GTM 조각과 같은 순서(먼저 시작 표시 → 스크립트는 나중에)
-  var push = function (o) { dl.push(o); };
+  // (2026-11-30 · 본판 23850fa 와 같음) 클릭 값(psj_click · psj_target)은 그 클릭 이벤트에만 싣는다 — GTM 데이터 영역은 앞서 넣은 값을 기억해,
+  // 비우지 않으면 클릭 뒤의 절 보기 · 떠남 이벤트에도 마지막 클릭 값이 실렸다(본판 헤드리스 실측 3건)
+  var push = function (o) {
+    if (o.event && o.event !== 'psj_click' && !('psj_click' in o)) { o.psj_click = undefined; o.psj_target = undefined; }
+    dl.push(o);
+  };
   // Clarity — GTM 의 Clarity 태그(공식 조각)가 같은 대기열(window.clarity.q)을 이어받는다
   var clarity = function () {
     if (!live) return;
@@ -196,12 +201,16 @@
     if (el.host && el.host !== location.host && /^https?:/i.test(el.href || '')) return act('outbound', el.hostname);
     // 화면 안 이동(#링크 — 상단 메뉴 · 레일 · 바로 가기)과 화면 제어 단추 — 어떤 장치가 실제로 쓰이는지. Clarity 는 이벤트를 늘리지 않고 태그(nav · ui)로만
     if (el.tagName === 'A' && /^#[A-Za-z]/.test(h)) return ui('nav', h.slice(1));
+    // (2026-11-30 · 본판 23850fa 와 같음) 테마 창(app.js wireChrome — 11-29 다크 기본) 안 고르기 — theme_dark · theme_light · theme_system. 창 열기는 아래 theme
+    if (el.tagName === 'BUTTON' && el.hasAttribute('data-t') && el.closest('#themePop')) return ui('ui', 'theme_' + el.getAttribute('data-t'));
     var u = el.tagName !== 'BUTTON' ? '' : el.id === 'themeBtn' ? 'theme' : el.id === 'labelBtn' ? 'perf_labels' : el.id === 'tableBtn' ? 'perf_table'
       : el.getAttribute('data-view') ? 'perf_view_' + el.getAttribute('data-view') : el.id === 'toolMoreBtn' ? 'tools_more'
       : el.classList.contains('how-tg') ? 'how_toggle' : el.classList.contains('tip-chip') ? 'tip_chip' : el.classList.contains('sk-more') ? 'skills_more'
       : el.classList.contains('pbtn') || el.classList.contains('bigplay') ? 'motion_play' : el.classList.contains('pg-help') ? 'guide' : '';
     if (u) ui('ui', u);
   }, true);
+  // (2026-11-30 · 본판 23850fa 와 같음) 테마 창 「바탕 밝기」 막대 — 손을 뗄 때(change) 한 번: dim_0 어둡게 · dim_1 기본 · dim_2 밝게 · dim_3 더 밝게
+  D.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'tpDim') ui('ui', 'dim_' + t.value); }, true);
   function ui(type, target) {
     target = clean(target); if (!target) return;
     push({ event: 'psj_click', psj_click: type, psj_target: target, psj_section: cur || '', psj_view: view() });
