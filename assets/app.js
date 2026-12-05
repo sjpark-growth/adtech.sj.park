@@ -1627,4 +1627,7 @@
   wireMeta();
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);
+  // (본판 2026-12-03 c4b306b → 이 판 12-05) 부팅 가림 떼기 — 다 그린 뒤 두 프레임째 그림 직전. 첫 프레임에 ResizeObserver 가 건 맞춤(rAF)이
+  // 같은 프레임에 먼저 적용되게(본판에서 한 프레임만 기다리면 1280×720 첫 화면 배율이 보인 뒤에 바뀌었다). index.html 머리 스크립트 · style.css 맨 끝 「부팅 가림」
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('booting')));
 })();

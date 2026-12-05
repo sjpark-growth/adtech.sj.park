@@ -2022,11 +2022,14 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 /* 대시보드 축소판 — 데모가 뜨기 전엔 뒤에 깐 썸네일이 보인다(app.js 가 배경을 넣는다) */
 .dash-view { background-size: cover; background-position: 0 0; background-repeat: no-repeat; }
 .dash-view iframe { background: transparent; }
-/* 상단 바가 두 줄로 접힐 때(app.js 가 .tight 를 붙인다) — 꼬리표 · 테마 글자를 숨기고 버튼 여백을 줄여 한 줄로 */
-.mast.tight .id small, .mast.tight #themeLabel { display: none; }
-.mast.tight nav { gap: 4px; }
-.mast.tight nav a { padding-inline: 9px; }
-.mast.tight .iconbtn { padding-inline: 9px; }
+/* 상단 바가 두 줄로 접힐 때(app.js 가 .tight 를 붙인다) — 꼬리표 · 테마 글자를 숨기고 버튼 여백을 줄여 한 줄로
+   (본판 2026-12-03 c4b306b → 이 판 12-05) 1101px 이상에서만 — 붙이는 곳(index.html 상단 바 바로 뒤 · app.js setMastH)도 그 폭에서만 붙인다 */
+@media (min-width: 1101px) {
+  .mast.tight .id small, .mast.tight #themeLabel { display: none; }
+  .mast.tight nav { gap: 4px; }
+  .mast.tight nav a { padding-inline: 9px; }
+  .mast.tight .iconbtn { padding-inline: 9px; }
+}
 
 /* ---- 인쇄: 1쪽 = 표지(소개 두 단 + 핵심 성과 + 리포트 2×2) ---- */
 @media print {
@@ -2527,3 +2530,16 @@ main:focus { outline: none; }
 .tp-ticks .on { color: var(--accent-ink); font-weight: 700; }
 .theme-pop.tp-light .tp-ticks .on { color: var(--ink-3); font-weight: 500; }
 @media print { .theme-pop { display: none !important; } }
+
+/* ======================================================================
+   부팅 가림 (포트폴리오 본판 2026-12-03 c4b306b → 이 판 2026-12-05 — 본판 클래리티 CLS 0.45 · 이 판 로컬 1280×720 0.62 · 1463×800 0.07)
+   app.js 가 내용을 채우기 전에 빈 뼈대가 먼저 그려졌다가 밀렸다 — 넓은 화면은 상단 바가 두 줄(97px) → 한 줄(.tight 55px)이 되며
+   본문 · 띠배너가 당겨지고, 1463 처럼 한 줄인 창도 첫 화면 왼쪽 · 핵심 성과가 채워지며 움직였다.
+   index.html 머리 스크립트가 html.booting 을 달고 app.js 부팅 끝(rAF 두 번) · 3초 안전 시계 · 스크립트 오류 때 뗀다.
+   visibility 라 자리는 그대로 — 크기 재기 · ResizeObserver · IntersectionObserver 가 그대로 돈다. display: none 으로 바꾸지 않는다.
+   숨긴 동안 애니메이션은 멈춰 두어 보이는 순간 처음부터 돈다 — ::before · ::after 도(숨김은 물려받지만 멈춤은 물려받지 않는다). 화면에만 — 인쇄는 늘 보임.
+   ====================================================================== */
+@media screen {
+  html.booting main, html.booting main *, html.booting .ticker, html.booting .ticker * { visibility: hidden !important; animation-play-state: paused !important; }
+  html.booting main *::before, html.booting main *::after, html.booting .ticker *::before, html.booting .ticker *::after { animation-play-state: paused !important; }
+}
