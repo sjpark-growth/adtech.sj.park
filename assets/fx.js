@@ -41,24 +41,30 @@
   let printing = false;
   const holds = [];                        // 인쇄 · 장 넘김 전환 직전에 부르는 정리 함수
   const hold = () => holds.forEach(f => { try { f(); } catch (e) {} });
+  let vtSeq = 0;                           // 테마 전환 차례 — 건너뛰어진 앞 전환이 새 전환의 표시(fx-vt · 원 자리)를 떼지 않게
 
   const FX = window.FX = {
     on: !off,
     info: () => ({ on: !off, mods: mods.slice(), loops: loops.size, loopNames: [...loops], reduce: RM.matches, fine: FINE.matches, aurora: FX._aurora ? FX._aurora() : null }),
     // app.js 테마 단추가 부른다 — 켜져 있으면 단추 자리에서 원이 퍼지며 바뀐다
+    // (2026-12-05 T-50) 원 퍼짐은 CSS 애니메이션(style.css FX 블록 fxVtIn — 원 자리는 --fx-vt-x · y · r)이 그린다. 예전 WAAPI(root.animate ·
+    // pseudoElement '::view-transition-new(root)')는 그 애니메이션이 도는 중에 전환이 건너뛰어지면(앞 전환이 끝나기 전 · 끝날 무렵에 다시 골라
+    // 새 전환이 앞 전환을 건너뜀 — 테마 창에서 0.9초 안쪽으로 연달아) Chrome 렌더러가 영구히 멈췄다(헤드리스 · 실제 Chrome 158 모두 — 할일 T-50)
     themeSwap(apply, from) {
       if (off || !CONF.theme || !document.startViewTransition || RM.matches || printing) { apply(); return; }
       const r = from ? from.getBoundingClientRect() : { left: innerWidth / 2, top: 0, width: 0, height: 0 };
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       const R = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+      const my = ++vtSeq, rs = root.style;
+      rs.setProperty('--fx-vt-x', Math.round(x) + 'px'); rs.setProperty('--fx-vt-y', Math.round(y) + 'px'); rs.setProperty('--fx-vt-r', R + 'px');
       root.classList.add('fx-vt');
       let t;
       try { t = document.startViewTransition(apply); } catch (e) { root.classList.remove('fx-vt'); apply(); return; }
-      t.ready.then(() => root.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
-        { duration: 720, easing: 'cubic-bezier(.3,0,.12,1)', pseudoElement: '::view-transition-new(root)' }
-      )).catch(() => {});
-      t.finished.finally(() => root.classList.remove('fx-vt'));
+      t.ready.catch(() => {});
+      t.finished.catch(() => {}).then(() => {
+        if (my !== vtSeq) return;   // 더 새 전환이 돌고 있다 — 그 전환이 끝날 때 뗀다
+        root.classList.remove('fx-vt'); ['--fx-vt-x', '--fx-vt-y', '--fx-vt-r'].forEach(k => rs.removeProperty(k));
+      });
     },
   };
   if (off) { root.classList.add('fx-off'); return; }

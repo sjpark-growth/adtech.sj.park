@@ -2406,6 +2406,13 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 
   /* 테마 바꾸기 — 단추 자리에서 원이 퍼진다(fx.js themeSwap · View Transitions) */
   html.fx-vt::view-transition-old(root), html.fx-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  /* (2026-12-05 T-50) 원 퍼짐은 CSS 애니메이션으로 — 예전 WAAPI(fx.js root.animate · pseudoElement)는 그 애니메이션이 도는 중에 전환이 건너뛰어지면
+     (테마 창에서 0.9초 안쪽으로 연달아 고름) Chrome 렌더러가 영구히 멈췄다. 원 자리 · 크기는 fx.js themeSwap 이 --fx-vt-x · y · r 로 넣는다 */
+  html.fx-vt::view-transition-new(root) { animation: fxVtIn .72s cubic-bezier(.3,0,.12,1) both; }
+  @keyframes fxVtIn {
+    from { clip-path: circle(0px at var(--fx-vt-x, 50%) var(--fx-vt-y, 0px)); }
+    to { clip-path: circle(var(--fx-vt-r, 150vmax) at var(--fx-vt-x, 50%) var(--fx-vt-y, 0px)); }
+  }
 
   /* 움직임 예산 — 화면 밖(.anim-idle) · 다른 탭(.anim-hold)이면 멈춘다 */
   .anim-hold .fx-beam::after, .anim-hold .fx-grad, .fx-idle.fx-beam::after, .fx-grad.fx-idle { animation-play-state: paused !important; }
