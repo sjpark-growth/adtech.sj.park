@@ -95,10 +95,13 @@
   };
   setCtx();
 
-  /* ---------- 지금 보는 곳 · 가장 깊이 본 곳 · 머문 시간 ---------- */
-  var cur = null, curIdx = -1, curN = 0, since = 0, maxIdx = -1, maxN = 0, seen = {}, nSeen = 0, secT = 0;
+  /* ---------- 지금 보는 곳 · 본 곳(깊이) · 머문 시간 ---------- */
+  var cur = null, curIdx = -1, curN = 0, since = 0, seen = {}, nSeen = 0, seenK = '', secT = 0, held = false;
   var dwell = 0, visAt = D.visibilityState === 'visible' ? now() : 0, leaves = 0;
-  var depth = function () { return maxN ? Math.round((maxIdx + 1) / maxN * 100) : 0; };
+  /* (2026-12-06 · 본판 aa78490(할일 T-54 ①) 옮김) 깊이 = 본 곳 수 ÷ 전체. 본 곳 = 들어간 곳(0.8초 전이라도) + 스크롤판에서 사람이 직접 굴려 지나간 절(judge).
+     예전은 「가장 깊이 간 차례 + 1」 ÷ 전체라 메뉴로 「경력」에 가면 건너뛴 절까지 오르고 depth_reached 25 · 50 · 75 가 한꺼번에 찍혔다.
+     위에서부터 차례로 내리면 예전 값과 같다 — 옮긴 날 전후 psj_depth · depth_reached · psj_seen 은 정의가 달라 이어 비교하지 않는다 */
+  var depth = function () { return !curN ? 0 : Math.min(100, Math.round(nSeen / curN * 100)); };
   // Clarity — 본 곳 · 깊이 구간 · 도달 이벤트(퍼널 단계)는 한 번씩만. 도달 이벤트는 첫 페이지(home)만:
   // 광고 개선 사례(work) → 서비스 메뉴(services) → 문의(contact — 스크롤판 마지막 절 · 장 넘김 마지막 주제)
   var MILE = { work: 'reach_work', services: 'reach_services', contact: 'reach_contact' };
@@ -109,17 +112,25 @@
     for (var b = 25, d = depth(); b <= 100; b += 25) if (d >= b) once('depth_reached', String(b));
     if (page === 'home' && MILE[base] && !tagged['ev=' + base]) { tagged['ev=' + base] = 1; clarity('event', MILE[base]); }
   }
-  function enter(id, idx, n, via) {
-    if (!id || id === cur) return;
-    cur = id; curIdx = idx; curN = n; since = now();
-    if (!seen[id]) { seen[id] = 1; nSeen++; }
-    if (n !== maxN) { maxN = n; maxIdx = -1; }                     // 장 넘김 ↔ 스크롤로 바뀌면 전체 수가 달라져 깊이를 새로 센다
-    if (idx > maxIdx) maxIdx = idx;
-    clearTimeout(secT);                                             // 빨리 지나친 곳(0.8초 안)은 GA4 이벤트 · Clarity 「본 곳」에 남기지 않는다
+  var see = function (id) { if (id && !seen[id]) { seen[id] = 1; nSeen++; } };
+  function arm(via) {                                               // 0.8초 머물면 남긴다 — 빨리 지나친 곳(0.8초 안)은 GA4 이벤트 · Clarity 「본 곳」에 남기지 않는다
+    var id = cur, idx = curIdx, n = curN;
+    clearTimeout(secT); held = false;
     secT = setTimeout(function () {
+      secT = 0;
       push({ event: 'psj_section', psj_section: id, psj_section_index: idx + 1, psj_section_total: n, psj_depth: depth(), psj_via: via || '', psj_view: view() });
       marksClarity(id);
     }, 800);
+  }
+  function enter(id, idx, n, via) {
+    if (!id) return;
+    if (id === cur) { if (held) arm(via); return; }                 // 옮겨 가다(navStart) 그 절에 그대로 도착 — 멈춰 둔 0.8초 판정을 다시 건다
+    cur = id; curIdx = idx; curN = n; since = now();
+    // 깊이를 세는 판(보기 · 전체 수)이 바뀌면(스크롤 ↔ 장 넘김 · 창 크기로 장 수가 바뀜) 본 곳을 비우고 새로 센다 — 비운 뒤에 이 절을 넣는다
+    var k = view() + ':' + n;
+    if (k !== seenK) { seen = {}; nSeen = 0; seenK = k; }
+    see(id);
+    arm(via);
   }
 
   // 스크롤로 볼 때 — 화면 위에서 45% 줄을 지난 마지막 덩어리. 절 순서 = index.html(숨긴 절 #archive 는 저절로 빠진다).
@@ -133,19 +144,100 @@
     if (page === 'en') return [[D.querySelector('main') || D.body, 'top']].concat([].map.call(D.querySelectorAll('h2[id]'), function (h) { return [h, h.id]; }));
     return [[D.body, 'top']];
   }
-  var scrollT = 0;
+  function spot() {                                                 // [절 목록, 지금 차례]
+    var m = marks(), line = innerHeight * 0.45, k = 0;
+    for (var i = 0; i < m.length; i++) if (m[i][0].getBoundingClientRect().top <= line) k = i;
+    // 페이지 끝에 닿으면 마지막 덩어리(짧은 마지막 절은 45% 줄까지 못 올라온다)
+    if (innerHeight + scrollY >= D.documentElement.scrollHeight - 4) k = m.length - 1;
+    return m[k] ? [m, k] : null;
+  }
+  var scrollT = 0, nav = 0, navFrom = -1, navSeq = 0, navMoved = 0, navQ = 0, navCap = 0, navY = null, navIn = '', navLoad = false;
+  function judge() {                                                // 지금 자리 판정(스크롤판)
+    var r = spot(); if (!r) return;
+    var m = r[0], k = r[1], j = navFrom >= 0 ? navFrom : curIdx;
+    navFrom = -1;
+    // 사람이 직접 굴려 지나간 절은 본 것으로 — 250ms 사이에 건너뛴 절도(위아래 어느 쪽이든 · 같은 판일 때만).
+    // 메뉴 · # 링크로 건너뛴 절은 여기 오지 않는다(아래 navStart — 도착한 절만)
+    if (cur && j >= 0 && seenK === view() + ':' + m.length) for (var i = Math.min(j, k); i <= Math.max(j, k); i++) see(m[i][1]);
+    enter(m[k][1], k, m.length, 'scroll');
+  }
   function onScroll() {
+    if (nav) { navMove(); return; }                                // 메뉴 · # 링크로 옮겨 가는 중 — 판정은 쉬고 멈춤만 본다
     if (scrollT || view() === 'deck') return;
-    scrollT = setTimeout(function () {
-      scrollT = 0; if (view() === 'deck') return;
-      var m = marks(), line = innerHeight * 0.45, k = 0;
-      for (var i = 0; i < m.length; i++) if (m[i][0].getBoundingClientRect().top <= line) k = i;
-      // 페이지 끝에 닿으면 마지막 덩어리(짧은 마지막 절은 45% 줄까지 못 올라온다)
-      if (innerHeight + scrollY >= D.documentElement.scrollHeight - 4) k = m.length - 1;
-      if (m[k]) enter(m[k][1], k, m.length, 'scroll');
-    }, 250);
+    scrollT = setTimeout(function () { scrollT = 0; if (view() !== 'deck' && !nav) judge(); }, 250);
   }
   addEventListener('scroll', onScroll, { passive: true });
+  /* (2026-12-06 · 본판 aa78490(할일 T-54 ①) 옮김) 메뉴 · 오른쪽 레일 · # 링크(바로 가기 칩 · 사례 링크 · 본문 바로가기) · 「맨 위로」로 옮겨 갈 때 —
+     부드러운 스크롤(style.css html scroll-behavior · app.js goY)이 지나가는 절마다 enter 가 불려 ① 깊이가 건너뛴 절까지 오르고
+     ② 긴 절을 0.8초 넘게 지나가면 본 것(psj_section · reach_*)으로 찍혔다.
+     → 누른 순간부터 스크롤이 멈출 때까지 절 판정을 쉬고, 도착한 절 하나만 via 'nav'. 멈춤 = scrollend(되는 브라우저) 또는 마지막 scroll 뒤 0.2초 조용함 —
+     둘 다 두 프레임 뒤 scroll 이 또 왔는지 한 번 더 본다(메인 스레드가 막혀 scroll 이 늦게 와도 중간에서 끝내지 않게).
+     누른 뒤 0.3초 안에 scroll 이 없으면(이미 그 자리) 바로, 늦어도 3초. 그사이 사람이 직접 굴리면(휠 · 손가락으로 10px 넘게 끌기 · 스크롤 키) 바로 쉼을 끝내고
+     평소대로 — 그 자리부터 지나간 절만 센다(다른 메뉴를 톡 누르는 손가락은 끊지 않음 — 그 누름이 새 이동). 뒤로 · 앞으로 가기(popstate)도 같은 이동.
+     스크롤판만 — 장 넘김은 topics.js 가 장마다 tm:nav */
+  function navStart() {
+    if (view() === 'deck') return;
+    if (scrollT) { clearTimeout(scrollT); scrollT = 0; if (!nav) judge(); }   // 누르기 직전에 굴린 것은 누른 자리로 먼저 판정
+    nav = 1; navMoved = 0; navFrom = -1; navY = null; navSeq++; navIn = ''; navLoad = false;
+    if (secT) { clearTimeout(secT); secT = 0; held = true; }       // 떠나는 절이 아직 0.8초 전이면 남기지 않는다(그 절에 그대로 도착하면 enter 가 다시 건다)
+    navArm(300, 3000);
+  }
+  function navArm(q, cap) {                                         // 멈춤 보기 시작 — q 안에 scroll 이 없으면 끝(이미 그 자리), 늦어도 cap
+    clearTimeout(navQ); navQ = setTimeout(navCheck, q);
+    clearTimeout(navCap); navCap = setTimeout(navStop, cap);
+  }
+  function navMove() { navMoved = 1; navSeq++; clearTimeout(navQ); if (!navLoad) navQ = setTimeout(navCheck, 200); }
+  function navCheck() {
+    var s = navSeq;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (nav && s === navSeq && !navLoad && !navYet()) navStop(); }); });
+  }
+  // # 주소로 들어올 때 — 맨 위 그대로인데 # 자리가 45% 줄 아래면 브라우저가 아직 그 자리로 굴리기 전이다(조용해도 끝내지 않고 굴러가기를 기다린다)
+  function navYet() {
+    if (!navIn || scrollY > 1) return false;
+    var t = D.getElementById(navIn);
+    return !!t && t.getBoundingClientRect().top > innerHeight * 0.45;
+  }
+  function navStop() {                                              // 멈춤 — 도착한 절 하나만(그 사이 절은 세지 않는다)
+    if (!nav) return;
+    // 탭이 숨김이면 끝내지 않는다 — 부드러운 스크롤이 숨김 동안 멈췄다가 돌아와서 이어진다(여기서 끝내면 이어지는 길을 judge 가 다 셌다).
+    // 돌아오면 visibilitychange 가 멈춤 보기를 다시 건다(클릭으로 시작한 쉼도 같게)
+    if (D.visibilityState === 'hidden') { clearTimeout(navCap); navCap = setTimeout(navStop, 1000); return; }
+    nav = 0; navFrom = -1; navIn = ''; navLoad = false; clearTimeout(navQ); clearTimeout(navCap);
+    var r = view() !== 'deck' && spot();
+    if (r) enter(r[0][r[1]][1], r[1], r[0].length, 'nav');
+  }
+  function navBreak(e) {                                            // 사람이 직접 굴림 — 쉼을 끝내고 평소대로(이 자리부터 센다)
+    if (!nav || !e.isTrusted) return;
+    nav = 0; navY = null; navIn = ''; navLoad = false; clearTimeout(navQ); clearTimeout(navCap);
+    var r = spot(); navFrom = r ? r[1] : -1;
+    onScroll();
+  }
+  if ('onscrollend' in W) addEventListener('scrollend', function () { if (nav && navMoved) navCheck(); }, { passive: true });
+  D.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href^="#"],.totop') : null;
+    if (a && a.getAttribute('href') !== '#') navStart();
+  }, true);
+  addEventListener('popstate', navStart);
+  addEventListener('wheel', navBreak, { passive: true, capture: true });
+  addEventListener('touchstart', function (e) { navY = nav && e.touches[0] ? e.touches[0].clientY : null; }, { passive: true, capture: true });
+  addEventListener('touchmove', function (e) { if (navY !== null && e.touches[0] && Math.abs(e.touches[0].clientY - navY) > 10) navBreak(e); }, { passive: true, capture: true });
+  addEventListener('keydown', function (e) {
+    var t = e.target || {}, tag = t.tagName || '';
+    if (nav && /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Spacebar)$/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag) && !t.isContentEditable
+      && !(e.key === ' ' && tag === 'BUTTON')) navBreak(e);
+  }, true);
+  /* # 주소로 바로 들어올 때(광고주에게 보낸 링크의 #work · #services 등, 장 넘김 꼴 #work-3 · #/work/3 은 mode-toggle.js 가 #work 로 바꾼 뒤 load 때 그 절로) —
+     브라우저가 그 자리까지 부드럽게 굴러가는 길도 지나간 절로 세지 않게 처음부터 같은 쉼으로 시작한다.
+     load 전에는 조용해도 끝내지 않는다(app.js 가 그리는 중 · 느린 망은 load 전에 이미 굴러가 있다 — 본판 헤드리스 느린 3G 실측). load 뒤 0.3초 안에 움직임이 없으면 바로,
+     다만 맨 위 그대로인데 # 자리가 아래면 굴러가기를 기다린다(navYet — CPU 가 느리면 load 뒤 0.5 ~ 1.6초에야 시작한다, 본판 헤드리스 4배 감속 실측).
+     늦어도 load 뒤 5초 — load 전에는 GTM 도 받지 않아 쉼이 길어도 잃는 전송이 없다.
+     그사이 사람이 직접 굴리면(휠 · 끌기 · 스크롤 키) 위와 같이 바로 평소대로. 처음 열린 #(entry) 기록은 그대로 */
+  if (location.hash.length > 1 && view() !== 'deck') {
+    try { navIn = decodeURIComponent(location.hash.slice(1)); } catch (e) { navIn = location.hash.slice(1); }
+    nav = 1; navMoved = 0; navFrom = -1; navSeq++;
+    navLoad = D.readyState !== 'complete';
+    if (!navLoad) navArm(300, 5000);
+  }
 
   // 장으로 볼 때 — topics.js 가 넘길 때마다 tm:nav, 켤 때 tm:ready (주소 #work · #work-3)
   function deckNow(via) {
@@ -165,6 +257,17 @@
   /* ---------- 떠날 때(탭 숨김 · 닫기) — 마지막으로 본 곳 · 깊이 · 머문 시간 ---------- */
   function hidden() {
     if (visAt) { dwell += now() - visAt; visAt = 0; }
+    // # 주소로 들어와 쉬는 중에 숨김 · 떠남 — 쉼은 그대로 두고(돌아와 이어지는 스크롤도 세지 않게) 지금 자리를 나간 곳으로만 남긴다.
+    // 도착 판정(psj_section · Clarity 본 곳)은 하지 않는다(0.8초 규칙) — 깊이는 이 한 곳(1 ÷ 전체)
+    if (nav && !cur && !navLoad) {
+      var r = view() !== 'deck' && spot(); if (!r) return;
+      var id = r[0][r[1]][1], n = r[0].length;
+      leaves++;
+      clarity('set', 'exit_section', id);
+      push({ event: 'psj_leave', psj_section: id, psj_section_index: r[1] + 1, psj_section_total: n, psj_depth: Math.round(100 / n), psj_seen: 1,
+        psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: 0, psj_leave_n: leaves, psj_view: view() });
+      return;
+    }
     if (!cur) return;
     leaves++;
     // Clarity 「나간 곳」 — 숨길 때만 넣는다(Clarity 는 pagehide 때 마지막 묶음을 보내며 그때 태그도 싣는다). 탭을 오가면 값이 여럿 — 녹화 끝의 마지막 값이 진짜 나간 곳
@@ -172,7 +275,12 @@
     push({ event: 'psj_leave', psj_section: cur, psj_section_index: curIdx + 1, psj_section_total: curN, psj_depth: depth(), psj_seen: nSeen,
       psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: Math.round((now() - since) / 1000), psj_leave_n: leaves, psj_view: view() });
   }
-  D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'hidden') hidden(); else if (!visAt) visAt = now(); });
+  D.addEventListener('visibilitychange', function () {
+    if (D.visibilityState === 'hidden') { hidden(); return; }
+    if (!visAt) visAt = now();
+    // 쉬는 중에 돌아옴 — 숨기 전에 걸어 둔 멈춤 확인(두 프레임)은 무르고(navSeq) 이어지는 스크롤을 처음부터 본다 · 멈추면 도착한 절 하나만
+    if (nav && !navLoad) { navSeq++; navArm(300, 3000); }
+  });
   addEventListener('pagehide', function () { if (D.visibilityState !== 'hidden') hidden(); });
 
   /* ---------- 누른 것 ---------- */
@@ -258,11 +366,13 @@
   }
   function boot() {
     note();
-    if (view() === 'deck') deckNow('start'); else onScroll();
+    if (view() === 'deck') deckNow('start');
+    else if (navLoad) { navLoad = false; navArm(300, 5000); }        // # 주소로 들어와 쉬는 중 — 이제부터 멈춤을 본다(늦어도 5초)
+    else if (!nav) onScroll();
     if (W.requestIdleCallback) requestIdleCallback(load, { timeout: 4000 }); else setTimeout(load, 1500);
   }
   if (D.readyState === 'complete') boot(); else addEventListener('load', boot, { once: true });
 
   // 시험 · 진단용(콘솔에서 PSJTrack.state())
-  W.PSJTrack = { state: function () { return { live: live, gtm: gtm, optout: optout, page: page, view: view(), src: src, angle: angle, share: share, cur: cur, depth: depth(), seen: nSeen, entry: entry, clarity: Object.keys(tagged) }; } };
+  W.PSJTrack = { state: function () { return { live: live, gtm: gtm, optout: optout, page: page, view: view(), src: src, angle: angle, share: share, cur: cur, depth: depth(), seen: nSeen, nav: !!nav, entry: entry, clarity: Object.keys(tagged) }; } };
 })();
