@@ -227,3 +227,11 @@ html.tm-wide .mast .tools .pg-help:hover { color: var(--accent-ink); }
 .pg-ic .k-r rect, .pg-ic .k-d rect, .pg-ic .a-slide, .pg-ic .a-hand { animation-iteration-count: 2; }
 .tm-end-a svg { animation-iteration-count: 2; }
 .tm-end-go:is(:hover, :focus-visible) .tm-end-a svg { animation-iteration-count: infinite; }
+
+/* ---------- (2026-12-06) 넓은 화면 GNB 도구 — 「연락처 가리기」(#shareBtn)가 더해져 아이콘이 5개(테마 · EN · 연락처 · 요약 · 전체)가 되어
+   4칸 격자에서 마지막 하나가 셋째 줄로 떨어졌다 → 10칸 격자: 글자 단추 둘(스크롤로 보기 · 넘기는 법)은 5칸씩 한 줄, 아이콘은 2칸씩 한 줄.
+   ?share 주소로 처음 연 탭(html.share-lock — 단추 없음)은 예전 4칸 격자 그대로.
+   :has(#shareBtn) — 이 파일을 바이트 그대로 복사해 쓰는 프리랜서판(단추 없음)에는 걸리지 않게(공유 파일 대조 12-06) */
+html.tm-wide:not(.share-lock) .mast .tools:has(#shareBtn) { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+html.tm-wide:not(.share-lock) .mast .tools:has(#shareBtn) :is(#modeBtn, .pg-help) { grid-column: span 5; }
+html.tm-wide:not(.share-lock) .mast .tools:has(#shareBtn) > .iconbtn:not(#modeBtn):not(.pg-help) { grid-column: span 2; }
