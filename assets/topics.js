@@ -319,7 +319,13 @@
   function fitZoom(n, avail, strict, lo = ZMIN, hi = 1) {
     setZ(n, hi); if (hOf(n) <= avail + 0.5) return hi;
     setZ(n, lo);
-    if (hOf(n) > avail + 0.5) { if (strict) { setZ(n, hi); return 0; } return lo; }
+    if (hOf(n) > avail + 0.5) {
+      if (strict) { setZ(n, hi); return 0; }
+      // (2026-12-13) 하한에서 10% 안쪽으로만 넘치면 하한의 90% 까지 더 줄인다 — 카드 끝 몇 px 이 다음 장으로 넘어가 그 장에 다음 카드가 못 들어가
+      // 카드마다 빈 장이 하나씩 생겼다(1366×615 「주요 업무」 19장 중 9장 빈 장 — 카드 467 · 장 462px). 더 크게 넘치면 예전처럼 하한에서 여러 장으로
+      if (hOf(n) * 0.9 > avail + 0.5) return lo;
+      hi = lo; lo = lo * 0.9; setZ(n, lo); if (hOf(n) > avail + 0.5) { setZ(n, hi); return hi; }
+    }
     for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; setZ(n, m); if (hOf(n) <= avail + 0.5) lo = m; else hi = m; }
     setZ(n, lo);
     return lo;
@@ -427,7 +433,13 @@
         const h = hOf(s);
         if (h <= avail + 0.5) return;
         // 조금 넘치는 절 — 한 장에 맞춘다(줄이면 글줄이 넓어져 높이가 배율보다 더 준다). 전체 배율은 72% 아래로 내리지 않는다
-        if (h * 0.68 <= lim && fitZoom(s, lim, true, Math.max(0.72, z0 * ZMIN), z0)) return;
+        const zLo = Math.max(0.72, z0 * ZMIN);
+        if (h * 0.68 <= lim && fitZoom(s, lim, true, zLo, z0)) return;
+        // (2026-12-13) 하한에서 조금만 넘치면 하한의 90%(최저 66%)까지 — 1366×615 · 1280×600 에서 「주요 성과」는 제목만 남은 첫 장,
+        // 「성과 추이」는 네 단계 카드만 남은 둘째 장이 됐다(72% 에서 20~40px 넘침). 큰 화면(기준 100% · 하한 80%)은 72% 까지만. 크게 넘치는 절은 아래처럼 여러 장으로
+        const zLo2 = Math.max(0.66, zLo * 0.9);
+        if (h * zLo2 / z0 * 0.92 <= lim && fitZoom(s, lim, true, zLo2, zLo)) return;
+        setZ(s, z0);   // 두 번째 시도가 실패하면 fitZoom 은 그 시도의 위 끝(72%)으로 되돌리므로 — 여러 장으로 나눌 절은 기준 배율에서
         // 여러 장으로 나누는 절 — 한 장보다 큰 카드만 줄인다. 절 제목 바로 다음 카드는 제목과 한 장에 들어가게(제목만 남은 장 방지)
         const sTop = s.getBoundingClientRect().top;
         $$(FIT, s).filter(n => !n.parentElement.closest(FIT)).forEach((n, idx) => {

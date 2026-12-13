@@ -2550,3 +2550,11 @@ main:focus { outline: none; }
   html.booting main, html.booting main *, html.booting .ticker, html.booting .ticker * { visibility: hidden !important; animation-play-state: paused !important; }
   html.booting main *::before, html.booting main *::after, html.booting .ticker *::before, html.booting .ticker *::after { animation-play-state: paused !important; }
 }
+/* ============================================================ 낮은 창 장 넘김 「사례」 빈 장 · 그로스 한 장 (2026-12-13 · 포트폴리오 본판 c68a6e0 와 같은 손질)
+   1366×768 노트북(크롬 막대 · 북마크 줄을 빼면 창 안 높이 약 615px)에서 사례 카드의 왼쪽 영상(16:9)이 칸 폭을 따라 높이가 정해져
+   줄여도(zoom) 거의 안 줄었다 → 카드 끝이 다음 장으로 넘어가 사례 5장 중 2장이 빈 장. 영상 칸 비율 1.08 : 1 → .94 : 1, 그로스 카드 그림 높이 고정.
+   topics.css(본판과 같은 파일) 규칙보다 세게(#work). 높이 700px 넘는 창은 그대로 */
+@media screen and (max-height: 700px) {
+  html.tm-wide .growth .gill svg { height: 150px; }
+  html.tm-wide #work .proj { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); }
+}
