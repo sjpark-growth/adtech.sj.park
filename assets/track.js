@@ -261,7 +261,8 @@
 
   /* ---------- 떠날 때(탭 숨김 · 닫기) — 마지막으로 본 곳 · 깊이 · 머문 시간 ---------- */
   function hidden() {
-    if (visAt) { dwell += now() - visAt; visAt = 0; }
+    var t = now();                                               // 한 시각으로 — 두 시간이 반올림 경계에서 어긋나 절 시간 > 머문 시간이 되지 않게
+    if (visAt) { dwell += t - visAt; visAt = 0; }
     // # 주소로 들어와 쉬는 중에 숨김 · 떠남 — 쉼은 그대로 두고(돌아와 이어지는 스크롤도 세지 않게) 지금 자리를 나간 곳으로만 남긴다.
     // 도착 판정(psj_section · Clarity 본 곳)은 하지 않는다(0.8초 규칙) — 깊이는 이 한 곳(1 ÷ 전체)
     if (nav && !cur && !navLoad) {
@@ -274,7 +275,7 @@
       return;
     }
     if (!cur) return;
-    if (secAt) { secVis += now() - secAt; secAt = 0; }             // 절 시간도 여기서 멈춤 — 돌아오면(visibilitychange) 이어 센다
+    if (secAt) { secVis += t - secAt; secAt = 0; }             // 절 시간도 여기서 멈춤 — 돌아오면(visibilitychange) 이어 센다
     leaves++;
     // Clarity 「나간 곳」 — 숨길 때만 넣는다(Clarity 는 pagehide 때 마지막 묶음을 보내며 그때 태그도 싣는다). 탭을 오가면 값이 여럿 — 녹화 끝의 마지막 값이 진짜 나간 곳
     clarity('set', 'exit_section', cur);
