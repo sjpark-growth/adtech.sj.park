@@ -710,6 +710,11 @@
     $('#phaseList').innerHTML = R.phases.map(p => `<li><span class="pn">${p.n}</span><div><b>${p.t}</b><span class="pp">${mLabel(p.from)}–${mLabel(p.to)} · ${p.s}</span><p>${p.d}</p></div></li>`).join('');
     setView(curView, true);
     observeWidth($('#perfChart'), () => drawPerf(false));
+    // (12-13) 「장으로 보기」로 바꿔도 칸 폭은 그대로라 observeWidth 가 안 불려 스크롤판 높이(400)가 남았다 → 성과 추이가 두 장으로 갈림.
+    // 전환 때 높이 규칙이 달라졌으면 그 자리에서(동기) 다시 그림 — 미루면 topics.js 가 tm:ready 직후 거는 0ms 다시 나누기가 옛 높이로 잰다
+    const perfRedo = () => { const sv = $('#perfChart svg'), box = $('#perfChart'); if (!sv || !box || PRINTING) return; const vb = sv.viewBox && sv.viewBox.baseVal;
+      if (vb && Math.round(vb.height) !== perfH(Math.max(320, box.clientWidth || 800) < 560)) drawPerf(false); };
+    ['tm:ready', 'tm:mode', 'tm:stop'].forEach(ev => document.addEventListener(ev, perfRedo));
     onPrint(() => drawPerf(false));
   }
 
@@ -749,19 +754,23 @@
     s('line', { x1: tx, x2: tx, y1: m.t - 44, y2: plotB, style: 'stroke:var(--accent);stroke-width:1.5' }, svg);
   }
 
+  // (2026-12-13 · 포트폴리오 본판 c3c064a 와 같은 손질) 장 넘김 넓은 화면 판정 · 차트 높이 규칙 — drawPerf 와 「장으로 보기」 전환 때 다시 그리기(perfRedo)가 같이 쓴다
+  function perfWide() { return document.documentElement.classList.contains('tabmode') && matchMedia('screen and (min-width: 1180px) and (min-height: 560px)').matches; }
+  function perfH(narrow) { return PRINTING ? PRINT_H.perf : narrow ? 320 : perfWide() ? Math.round(Math.max(250, Math.min(400, innerHeight * 0.36))) : 400; }
   function drawPerf(animate) {
     const v = VIEWS.find(x => x.id === curView);
     const box = $('#perfChart');
     const W = PRINTING ? PRINT_W.perf : Math.max(320, box.clientWidth || 800);
     const narrow = W < 560;
     // (2026-11-28 · 포트폴리오 본판 TM_WIDE 와 같은 규칙) 장 넘김 넓은 화면(한 장 = 화면 높이)은 창 높이에 맞춰 낮춘다 — topics.js wideMQ · topics.css 와 같은 조건
-    const tmWide = document.documentElement.classList.contains('tabmode') && matchMedia('screen and (min-width: 1180px) and (min-height: 560px)').matches;
-    const H = PRINTING ? PRINT_H.perf : narrow ? 320 : tmWide ? Math.round(Math.max(250, Math.min(400, innerHeight * 0.36))) : 400;   // 인쇄: 차트 · 기간 비교 표가 한 쪽에 같이 들어가는 높이
+    const tmWide = perfWide();
+    const H = perfH(narrow);   // 인쇄: 차트 · 기간 비교 표가 한 쪽에 같이 들어가는 높이
     /* 오른쪽 여백 = 끝 라벨 자리. duo 는 끝 라벨이 짧아(값 · 「9월 월 환산」) 168 이면 오른쪽이 비어 보인다 (2026-09-19) */
     const m = { l: 48, r: narrow ? 56 : (v.type === 'stack' ? 110 : v.type === 'duo' ? 96 : v.series.length > 1 ? 168 : 76), t: 62, b: 30 };
     const step = (W - m.l - m.r) / N;
     const X = i => m.l + (i + 0.5) * step;
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${v.title} 월별 차트` });
+    if (!PRINTING && tmWide) svg.style.height = H + 'px';   // (12-13) 장 넘김 넓은 화면은 높이를 못 박음 — 폭 비례면 장 나누기가 절을 줄여 잴 때 차트가 그만큼 커져 「줄여 한 장에」가 실패
     const plotB = H - m.b;
     phaseBands(svg, m, step, plotB, narrow);
     const grid = s('g', {}, svg), marks = s('g', {}, svg);
