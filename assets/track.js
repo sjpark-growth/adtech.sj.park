@@ -98,6 +98,10 @@
   /* ---------- 지금 보는 곳 · 본 곳(깊이) · 머문 시간 ---------- */
   var cur = null, curIdx = -1, curN = 0, since = 0, seen = {}, nSeen = 0, seenK = '', secT = 0, held = false;
   var dwell = 0, visAt = D.visibilityState === 'visible' ? now() : 0, leaves = 0;
+  /* (2026-12-13 · 포트폴리오 본판 8a787be 옮김) 지금 절에 머문 시간은 「그 절이 보이던 시간」만 — 탭을 숨긴 동안은 멈추고 돌아오면 이어 센다, 절이 바뀌면 0.
+     예전엔 절에 들어간 뒤 지난 벽시계 시간이라 숨겨 둔 시간까지 들어갔다. 그래서 늘 psj_engaged_sec(페이지가 보이던 시간 누적) 이하다 */
+  var secVis = 0, secAt = 0;
+  var secSec = function () { return Math.round((secVis + (secAt ? now() - secAt : 0)) / 1000); };
   /* (2026-12-06 · 본판 aa78490(할일 T-54 ①) 옮김) 깊이 = 본 곳 수 ÷ 전체. 본 곳 = 들어간 곳(0.8초 전이라도) + 스크롤판에서 사람이 직접 굴려 지나간 절(judge).
      예전은 「가장 깊이 간 차례 + 1」 ÷ 전체라 메뉴로 「경력」에 가면 건너뛴 절까지 오르고 depth_reached 25 · 50 · 75 가 한꺼번에 찍혔다.
      위에서부터 차례로 내리면 예전 값과 같다 — 옮긴 날 전후 psj_depth · depth_reached · psj_seen 은 정의가 달라 이어 비교하지 않는다 */
@@ -126,6 +130,7 @@
     if (!id) return;
     if (id === cur) { if (held) arm(via); return; }                 // 옮겨 가다(navStart) 그 절에 그대로 도착 — 멈춰 둔 0.8초 판정을 다시 건다
     cur = id; curIdx = idx; curN = n; since = now();
+    secVis = 0; secAt = D.visibilityState === 'visible' ? since : 0;
     // 깊이를 세는 판(보기 · 전체 수)이 바뀌면(스크롤 ↔ 장 넘김 · 창 크기로 장 수가 바뀜) 본 곳을 비우고 새로 센다 — 비운 뒤에 이 절을 넣는다
     var k = view() + ':' + n;
     if (k !== seenK) { seen = {}; nSeen = 0; seenK = k; }
@@ -269,15 +274,17 @@
       return;
     }
     if (!cur) return;
+    if (secAt) { secVis += now() - secAt; secAt = 0; }             // 절 시간도 여기서 멈춤 — 돌아오면(visibilitychange) 이어 센다
     leaves++;
     // Clarity 「나간 곳」 — 숨길 때만 넣는다(Clarity 는 pagehide 때 마지막 묶음을 보내며 그때 태그도 싣는다). 탭을 오가면 값이 여럿 — 녹화 끝의 마지막 값이 진짜 나간 곳
     clarity('set', 'exit_section', cur);
     push({ event: 'psj_leave', psj_section: cur, psj_section_index: curIdx + 1, psj_section_total: curN, psj_depth: depth(), psj_seen: nSeen,
-      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: Math.round((now() - since) / 1000), psj_leave_n: leaves, psj_view: view() });
+      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: secSec(), psj_leave_n: leaves, psj_view: view() });
   }
   D.addEventListener('visibilitychange', function () {
     if (D.visibilityState === 'hidden') { hidden(); return; }
     if (!visAt) visAt = now();
+    if (cur && !secAt) secAt = now();
     // 쉬는 중에 돌아옴 — 숨기 전에 걸어 둔 멈춤 확인(두 프레임)은 무르고(navSeq) 이어지는 스크롤을 처음부터 본다 · 멈추면 도착한 절 하나만
     if (nav && !navLoad) { navSeq++; navArm(300, 3000); }
   });
