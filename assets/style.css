@@ -2558,3 +2558,15 @@ main:focus { outline: none; }
   html.tm-wide .growth .gill svg { height: 150px; }
   html.tm-wide #work .proj { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); }
 }
+
+/* ============================================================ JS 없이 읽는 요약 (2026-12-14 · 본판 2026-12-13 f3edaf8 과 같은 블록)
+   index.html 의 #nojs = _work/점검/static-summary.js 가 data.js 에서 찍는 글 요약. 자바스크립트를 돌리지 않는 도구(링크를 읽어 요약하는 AI 등)가
+   본문을 읽게 하려는 것 — 켜진 브라우저 · 인쇄 · PDF 에는 안 보인다(display: none, 접근성 트리에서도 빠짐).
+   꺼진 브라우저는 index.html 머리 <noscript><style> 이 display: block 으로 되살린다. 칸은 <main> 밖(본문 앞)이라 장 넘김 · 방문 분석 · 빛 효과가 세지 않는다 */
+#nojs { display: none; }
+#nojs { max-width: 860px; margin: 24px auto 40px; padding: 0 20px; line-height: 1.7; color: var(--ink, #0c1a2b); }
+#nojs h2 { font-size: 1.5rem; margin: 0 0 12px; }
+#nojs h3 { font-size: 1.15rem; margin: 28px 0 8px; }
+#nojs h4 { font-size: 1rem; margin: 18px 0 4px; }
+#nojs ul { margin: 6px 0 10px; padding-left: 1.2em; }
+#nojs .nojs-note { color: var(--ink-3, #5d6b80); font-size: .9rem; }
