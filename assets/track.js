@@ -60,7 +60,7 @@
     return dflt;
   };
   var src = pick(['src', 'utm_source'], 'fl-src', 's', '(direct)', '(direct)');
-  var angle = pick(['for'], 'fl-for', 'a', 'default', 'default');  // ?for= coupang · naver · growth · report
+  var angle = pick(['for'], 'fl-for', 'a', 'default', 'default');  // ?for= coupang · naver · meta · growth · report · seo
   var share = root.classList.contains('share-view') ? 'on' : 'off';
   var view = function () { return page !== 'home' ? 'page' : root.classList.contains('tabmode') ? 'deck' : 'scroll'; };
 
@@ -311,6 +311,7 @@
     if ((m = /([a-z]+)-demo\.html/.exec(h))) return act('demo_open', m[1]);
     if (/^mailto:/i.test(h)) return act('email_click');           // 주소는 보내지 않는다
     if (/^tel:/i.test(h)) return act('phone_click');
+    if (el.classList.contains('ask-copy')) return ui('ui', 'ask_copy');   // 문의 양식 복사 — 메일 주소 복사와 섞지 않는다
     if (el.hasAttribute('data-copy')) return act('email_copy');
     if (el.id === 'enBtn' || /(^|\/)en\.html/.test(h)) return act('en_open');
     if (page !== 'home' && (/^\.\/(\?[^#]*)?$/.test(h) || /(^|\/)index\.html/.test(h))) return act('home_open');   // en → 첫 페이지
@@ -334,7 +335,7 @@
   }
   // 자주 묻는 질문 — <details class="faq"> 를 펼칠 때(몇 번째 질문인지 faq_1 …, 접을 때는 안 셈)
   D.addEventListener('toggle', function (e) {
-    var d = e.target; if (!d || !d.open || !d.classList || !d.classList.contains('faq')) return;
+    var d = e.target; if (!d || !d.open || !d.classList || !d.classList.contains('faq') || d.hasAttribute('data-print-open')) return;   // 인쇄 때 자동으로 펼친 것은 안 셈
     var all = D.querySelectorAll('details.faq'); ui('ui', 'faq_' + ([].indexOf.call(all, d) + 1));
   }, true);
   // 대시보드 데모 크게 보기(모달 — app.js openDemo, 링크가 아니라 단추 · 그림에서 연다)

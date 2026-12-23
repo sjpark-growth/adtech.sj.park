@@ -55,3 +55,5 @@
   html.tm-wide #dash .dash-side .how { font-size: clamp(12px, 1.6vh, 14.5px); line-height: 1.45; }
   html.tm-wide #dash .dash-side .how li + li { margin-top: 0; }
 }
+/* 본판 전용 「(이력서 PDF)」 링크 — 이 판에는 resume-pdf.html 이 없어 숨김(topics.js 는 본판과 같은 파일이라 여기서) */
+@media screen { .tm-copy .cv { display: none; } }

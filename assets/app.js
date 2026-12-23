@@ -22,11 +22,12 @@
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
     try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
   }
-  let toastEl = null, toastT = 0;
+  const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); document.body.appendChild(toastEl);   // 빈 칸을 먼저 두고 글자만 바꿔야 읽기 프로그램이 놓치지 않는다
+  let toastT = 0, toastC = 0;
   function toast(msg) {
-    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); document.body.appendChild(toastEl); }
-    toastEl.textContent = msg; toastEl.classList.add('on');
-    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600);
+    clearTimeout(toastT); clearTimeout(toastC); toastEl.textContent = '';
+    requestAnimationFrame(() => { toastEl.textContent = msg; toastEl.classList.add('on'); });
+    toastT = setTimeout(() => { toastEl.classList.remove('on'); toastC = setTimeout(() => { toastEl.textContent = ''; }, 300); }, 2600);
   }
   function flashBtn(b) {
     const em = b.querySelector('.cta-act em'); if (!em) return;
@@ -166,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ 갈래(포지션)별 첫 화면
-     ?for=performance | md | growth | leader — 첫 화면 세 줄과 요약 네 줄의 차례만 바꾼다.
+     ?for=coupang | naver | meta | growth | report | seo — 첫 화면 세 줄과 요약 네 줄의 차례만 바꾼다.
      값이 없거나 모르는 값이면 아무 일도 하지 않는다(기본 문구 그대로). */
   function applyAngle() {
     let key = '';
@@ -179,8 +180,8 @@
     if (A.lede) R.profile.lede = A.lede;
     if (A.points) R.profile.points = A.points;
     if (A.first && Array.isArray(R.profile.highlights)) {
-      const i = R.profile.highlights.findIndex(h => h[0] === A.first);
-      if (i > 0) R.profile.highlights.unshift(R.profile.highlights.splice(i, 1)[0]);
+      const hit = h => h[0].startsWith(A.first);   // 「쿠팡」 = 쿠팡 1P · 쿠팡 윙 둘 다
+      R.profile.highlights = [...R.profile.highlights.filter(hit), ...R.profile.highlights.filter(h => !hit(h))];
     }
   }
   /* ------------------------------------------------------------ hero */
@@ -208,12 +209,14 @@
         <span class="cta-act">${ICON.phone}<em>${TOUCH ? '전화' : '복사'}</em></span>
       </a>`;
     // .no-print — 종이(PDF)에서는 눌러도 동작하지 않는 화면 안내라 인쇄에서 뺀다(2026-11-05 요약 PDF 검토)
-    const noteHTML = `<p class="cta-note">${ICON.pin}<span>${P.location}</span><span class="no-print" aria-hidden="true">·</span><a class="no-print" href="mailto:${P.email}">메일 앱으로 바로 쓰기 →</a></p>`;
+    const form = '[광고 운영 문의]\r\n' + (P.ask || []).map((x, i) => `${i + 1}. ${x}: `).join('\r\n') + '\r\n';   // 메일 본문 · 「문의 양식 복사」가 같이 쓴다
+    const mailHref = `mailto:${P.email}?subject=${encodeURIComponent('[광고 운영 문의] 브랜드명')}&amp;body=${encodeURIComponent(form)}`;
+    const noteHTML = `<p class="cta-note">${ICON.pin}<span>${P.location}</span><span class="no-print" aria-hidden="true">·</span><a class="no-print" href="${mailHref}">메일 앱으로 바로 쓰기 →</a></p>`;
     $('#heroContact').innerHTML = ctaHTML + noteHTML;
     $('#contact2').innerHTML = ctaHTML;   // 문의 섹션은 세 칸(메일 · 전화 · 안내)을 같은 크기로 — 위치 줄은 아래 따로
     const cn = $('#contactNote'); if (cn) cn.outerHTML = noteHTML.replace('class="cta-note"', 'class="cta-note" id="contactNote"');
     const ask = $('#askBox');
-    if (ask && P.ask && P.ask.length) ask.innerHTML = `<b>이것만 적어 보내 주시면 첫 답이 빨라집니다</b><ol>${P.ask.map(x => `<li>${x}</li>`).join('')}</ol><span>메일 · 전화 모두 편하신 쪽으로 — 보통 하루 안에 답드립니다.</span>`;
+    if (ask && P.ask && P.ask.length) ask.innerHTML = `<b>이것만 적어 보내 주시면 첫 답이 빨라집니다</b><ol>${P.ask.map(x => `<li>${x}</li>`).join('')}</ol><button class="ask-copy no-print" type="button" data-copy="${form}" data-toast="문의 양식을 복사했어요 — 메일에 붙여 넣고 빈칸만 채워 주세요">${ICON.copy}<span>문의 양식 복사</span></button><span>메일 · 전화 모두 편하신 쪽으로 — 보통 하루 안에 답드립니다.</span>`;
     $('#heroSum').innerHTML = (P.highlights || []).map(h => `<li><b class="hs-k">${h[0]}</b><span>${h[1]}</span></li>`).join('');
     $('#contact-lede').innerHTML = `${P.role} · ${P.career}. <b>메일이 가장 빠릅니다</b><span class="no-print"> — 아래 버튼을 누르면 주소가 복사됩니다</span>.`;
     /* PDF 맨 끝 안내 — 종이에 빠진 것(영상 · 데모)을 볼 웹 주소. og:url 에서 가져와 주소가 바뀌어도 한 곳(index.html <head>)만 고치면 된다 */
@@ -250,7 +253,7 @@
         // 대시보드 칸 — 가벼운 썸네일만 먼저 보이고, 누르면 실제 데모를 크게 연다
         a.innerHTML = `${head}
           <p class="mp-sub">${b.sub}</p>
-          <button class="mp-shot" type="button" aria-label="퍼포먼스 데이터 대시보드 데모 크게 열기 — 직접 조작">
+          <button class="mp-shot" type="button" aria-label="숫자는 모두 임의 값 클릭해서 직접 조작 — 퍼포먼스 데이터 대시보드 데모 크게 열기">
             <img src="${b.poster}" alt="" width="640" height="360" decoding="async">
             <span class="mp-badge">숫자는 모두 임의 값</span>
             <span class="mp-open">${ICON.expand}클릭해서 직접 조작</span>
@@ -347,7 +350,7 @@
   const boxW = (box, min, def) => PRINTING ? PRINT_W.board : Math.max(min, box.clientWidth || def);
   const onPrint = fn => {   // 인쇄 창이 열릴 때 · 닫힐 때 다시 그린다(Ctrl+P 도 같다)
     addEventListener('beforeprint', () => { PRINTING = true; fn(); });
-    addEventListener('afterprint', () => { PRINTING = false; fn(); });
+    addEventListener('afterprint', () => { PRINTING = false; fn(); setTimeout(() => { if (!PRINTING) fn(); }, 200); });   // 장 넘김은 인쇄 뒤 장을 되돌리고 나서야 칸 크기가 나온다 — 한 번 더
   };
   const boardH = box => {
     if (PRINTING) return 74;
@@ -400,7 +403,7 @@
           s('rect', { x: lw, y, width: bwMax, height: bh, rx: 3, style: 'fill:var(--sunk)' }, svg);
           s('rect', { x: lw, y, width: w, height: bh, rx: 3, class: 'gp', style: `fill:${fill};opacity:${op}` }, svg);
           // 막대 안 기간 라벨 — 가로는 왼쪽에 붙이고, 세로만 막대 높이의 가운데
-          txt(svg, lw + 6, y + bh / 2, lab, 'tick', 'start', `font-size:9.5px;fill:${j ? '#fff' : 'var(--ink)'};font-weight:700;dominant-baseline:central`);
+          txt(svg, lw + 6, y + bh / 2, lab, 'tick', 'start', `font-size:9.5px;fill:${j ? '#0a1019' : 'var(--ink)'};font-weight:700;dominant-baseline:central`);
           txt(svg, W, y + bh / 2, `${nf(val, dec)}${unit}`, 'dlab', 'end', `font-size:${j ? 12.5 : 11}px;dominant-baseline:central;${j ? '' : 'fill:var(--ink-3)'}`);
         });
       });
@@ -548,7 +551,7 @@
       <rect x="6" y="6" width="228" height="138" rx="10" class="gi-frame"/>
       <g class="gi-cp gi-cp1"><path d="M22 34h120a8 8 0 0 0 0 16 8 8 0 0 0 0 16H22z" class="gi-ticket"/><text x="34" y="55" class="gi-t">첫구매 쿠폰</text></g>
       <g class="gi-cp gi-cp2"><path d="M98 82h120a8 8 0 0 0 0 16 8 8 0 0 0 0 16H98z" class="gi-ticket2"/><text x="110" y="103" class="gi-t">재구매 쿠폰</text></g>
-      <text x="22" y="134" class="gi-s">+ 네플 쿠폰 분리 · PMC 최대 −95%</text>
+      <text x="22" y="134" class="gi-s">+ 쿠폰 분리 · 가격 매칭 비용 최대 −95%</text>
     </svg>`,
   };
   function renderGrowth() {
@@ -577,7 +580,7 @@
     frame.innerHTML = `
       <div class="dash-view">
         <iframe data-src="${p.tourSrc}" title="퍼포먼스 대시보드 축소판" tabindex="-1" aria-hidden="true"></iframe>
-        <button class="dash-shield" type="button" aria-label="대시보드 크게 보기"><span>${ICON.expand}클릭해서 크게 보기</span></button>
+        <button class="dash-shield" type="button" aria-label="클릭해서 크게 보기 — 대시보드"><span>${ICON.expand}클릭해서 크게 보기</span></button>
         <span class="dash-badge">숫자는 모두 임의 값</span>
       </div>
       <div class="dash-bar" hidden>
@@ -672,17 +675,17 @@
       ref: { v: 1635, label: '1P 운영 전 최고 1,635%' },
       caption: '쿠팡 1P 는 <b>25년 12월부터 11개월 연속 운영 전 최고치(1,635%) 위</b>. 윙은 25년 9월 이후 운영 전 저점(474%)을 다시 밟지 않았고,<br>네이버는 합계보다 <b>GFA 가 304% → 629%</b>로 가장 크게 올랐습니다(첫 화면 참고).',
       cmp: { cols: [['통합', p => p.roas.total], ['1P', p => p.roas.cp1], ['윙', p => p.roas.cp3], ['네이버', p => p.roas.naver]], dec: 0, suffix: '', note: '순수 ROAS %' } },
-    { id: 'roas', label: '통합 ROAS', title: '통합 ROAS', unit: '9개 매체 · 광고비 가중 · 순수 ROAS %',
+    { id: 'roas', label: '통합 ROAS', title: '통합 ROAS', unit: '외부몰 9개 매체 · 광고비 가중 · 순수 ROAS %',
       type: 'line', min: 700, max: 1700, ref: { v: 962, label: '운영 전 평균 962%' }, dec: 0, suffix: '%',
       series: [{ id: 'total', name: '통합 ROAS', color: 'var(--accent)', values: S.roas.total, emph: true }],
       caption: '진단 구간(25.7–8)의 저점을 지난 뒤 <b>25년 9월부터 14개월 연속 운영 전 평균(962%) 위</b>. 26년 1월 1,556%로 최고치를 찍었고, 월 광고비를 운영 전의 1.9배로 늘린 확장 구간에서도 1,090% 이상을 지켰습니다.',
       cmp: { cols: [['ROAS', p => p.roas.total]], dec: 0, suffix: '%', note: '순수 ROAS · 광고비 가중', deltaCol: 0, deltaUnit: '%p' } },
-    { id: 'amount', label: '광고비와 매출', title: '월 광고비와 월 전환매출 (억 원)', unit: '9개 매체 합계 · 수수료 · VAT 반영 전 · 26.10은 10월 전체', type: 'duo',
+    { id: 'amount', label: '광고비와 매출', title: '월 광고비와 월 전환매출 (억 원)', unit: '외부몰 9개 매체 합계(자사몰 메타 제외) · 수수료 · VAT 반영 전 · 26.10은 10월 전체', type: 'duo',
       series: [
         { id: 'rev', name: '월 전환매출', color: 'var(--accent)', values: R.amount.revenue, emph: true },
         { id: 'spend', name: '월 광고비', color: 'var(--ink-3)', values: R.amount.spend },
       ], dec: 1, suffix: '억',
-      caption: '운영 전 월평균 <b>광고비 1.0억 · 전환매출 9.8억</b> → 26년 7–8월 월평균 <b>광고비 1.9억 · 전환매출 21.4억</b>. 광고비를 1.9배 늘리는 동안 매출은 <b>2.2배</b>가 됐고, 25년 9월부터는 매달 <b>광고비 1원당 전환매출이 운영 전(9.6원)보다 높습니다</b>.',
+      caption: '운영 전 월평균 <b>광고비 1.0억 · 전환매출 9.8억</b> → 26년 7–8월 월평균 <b>광고비 1.9억 · 전환매출 21.4억</b>. 광고비를 1.9배 늘리는 동안 전환매출은 <b>2.2배</b>가 됐고, 25년 9월부터는 매달 <b>광고비 1원당 전환매출이 운영 전(9.6원)보다 높습니다</b>.',
       cmp: { cols: [['월 광고비', p => R.amount.periods[p.key].spend], ['월 전환매출', p => R.amount.periods[p.key].revenue]], dec: 1, suffix: '억', note: '월평균 · 억 원 · 수수료 · VAT 반영 전 (26.10은 10월 전체)', deltaCol: 1 } },
     { id: 'mix', label: '매체 믹스', title: '매체별 광고비 비중', unit: '월별 100% 누적',
       type: 'stack', dec: 1, suffix: '%',
@@ -715,6 +718,7 @@
     const perfRedo = () => { const sv = $('#perfChart svg'), box = $('#perfChart'); if (!sv || !box || PRINTING) return; const vb = sv.viewBox && sv.viewBox.baseVal;
       if (vb && Math.round(vb.height) !== perfH(Math.max(320, box.clientWidth || 800) < 560)) drawPerf(false); };
     ['tm:ready', 'tm:mode', 'tm:stop'].forEach(ev => document.addEventListener(ev, perfRedo));
+    let prT = 0; addEventListener('resize', () => { clearTimeout(prT); prT = setTimeout(perfRedo, 80); });   // 창 높이만 바뀌어도 — topics.js 가 160ms 뒤 장을 다시 나누기 전에
     onPrint(() => drawPerf(false));
   }
 
@@ -807,7 +811,7 @@
       s('path', { d: pathD(pts.slice(0, tenureIdx + 1)), style: 'fill:none;stroke:var(--before);stroke-width:2;stroke-linejoin:round' }, marks);
       progLine(gr, pts, tenureIdx, 'var(--accent)', 2.2, 5);
       txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 4, `${nf(rev[lastIdx], 1)}억`, 'dlab', 'start');
-      if (!narrow) txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 20, `${+S.months[lastIdx].slice(5)}월 월 환산`, 'plabel', 'start', 'font-weight:500;fill:var(--ink-3)');
+      if (!narrow) txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 20, `${+S.months[lastIdx].slice(5)}월 ${S.partialLast ? '월 환산' : '전체'}`, 'plabel', 'start', 'font-weight:500;fill:var(--ink-3)');
       txt(marks, X(lastIdx) + 10, Ys(sp[lastIdx]) + 4, `${nf(sp[lastIdx], 2)}억`, 'dlab', 'start');
       v.series.forEach(sr => { sr._dots = sr.values.map((val, i) => s('circle', { cx: X(i), cy: sr.id === 'rev' ? Yr(val) : Ys(val), r: 0, style: `fill:${sr.color};stroke:var(--surface);stroke-width:2;pointer-events:none` }, marks)); dots.push(sr); });
     } else if (v.type === 'stack') {
@@ -890,7 +894,7 @@
       const phase = i < tenureIdx ? '운영 전' : (R.phases.find(p => S.months[i] >= p.from && S.months[i] <= p.to) || {}).t;
       const unitOf = sr => v.type === 'duo' ? '' : v.suffix;
       let rows = v.series.map(sr => `<div class="r"><span><i style="background:${sr.color}"></i>${sr.name}</span><b>${nf(sr.values[i], v.type === 'duo' ? 2 : v.dec)}${v.type === 'duo' ? '억' : unitOf(sr)}</b></div>`).join('');
-      if (v.type === 'duo') rows += `<div class="r"><span>광고비 1원당 매출</span><b>${nf(S.roas.total[i] / 100, 1)}원</b></div>`;
+      if (v.type === 'duo') rows += `<div class="r"><span>광고비 1원당 전환매출</span><b>${nf(S.roas.total[i] / 100, 1)}원</b></div>`;
       const main = v.series.find(x => x.emph) || v.series[0], du = v.type === 'duo' ? '' : v.suffix, dd = v.type === 'duo' ? 0 : v.dec;
       const cmpRow = [['전분기', 3], ['전년 동월', 12]].filter(([, o]) => i - o >= 0 && main.values[i - o] != null).map(([lb, o]) => `${lb}(${mLabel(S.months[i - o])}) ${nf(main.values[i - o], dd)}${du}`).join(' · ');
       if (cmpRow) rows += `<div class="f" style="margin-top:4px">${main.name} — ${cmpRow}</div>`;
@@ -900,7 +904,7 @@
     const clear = () => { cross.style.opacity = '0'; dots.forEach(sr => sr._dots.forEach(c => c && c.setAttribute('r', 0))); $$('rect[data-i]', marks).forEach(r => r.style.filter = ''); refs.forEach(([ln, lb]) => { ln.style.opacity = '0'; lb.style.opacity = '0'; }); hideTip(); };
     hit.addEventListener('pointermove', ev => { const r = svg.getBoundingClientRect(); const i = clamp(Math.floor(((ev.clientX - r.left) / r.width * W - m.l) / step), 0, N - 1); tipAt(i, ev.clientX, ev.clientY); });
     hit.addEventListener('pointerleave', clear);
-    box.tabIndex = 0; box.setAttribute('aria-label', `${v.title} 차트 — 좌우 방향키로 월을 이동합니다`);
+    box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', `${v.title} 차트 — 좌우 방향키로 월을 이동합니다`);
     let ki = lastIdx;
     box.onkeydown = e => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
@@ -971,7 +975,7 @@
 
   function renderTable(v) {
     const dec = sr => v.type === 'duo' ? 2 : v.dec;
-    const head = `<thead><tr><th>월</th>${v.series.map(sr => `<th>${sr.name}${v.type === 'duo' ? ' (지수)' : ''}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr><th>월</th>${v.series.map(sr => `<th>${sr.name}${v.type === 'duo' ? ' (억 원)' : ''}</th>`).join('')}</tr></thead>`;
     const body = S.months.map((mo, i) => `<tr class="${i === tenureIdx ? 'tenure-start' : ''}"><td>${mo.replace('-', '.')}${i === lastIdx && S.partialLast ? (v.type === 'duo' ? ' (30일 환산)' : ' (1~9일)') : ''}${i === tenureIdx ? ' · 운영 시작' : ''}</td>${v.series.map(sr => `<td>${nf(sr.values[i], dec(sr))}</td>`).join('')}</tr>`).join('');
     $('#perfTable').innerHTML = `<table>${head}<tbody>${body}</tbody></table>`;
   }
@@ -1001,18 +1005,25 @@
   }
 
   /* ------------------------------------------------------------ demo modal */
-  const modal = $('#demoModal'); let lastFocus = null;
+  const modal = $('#demoModal'); let lastFocus = null, held = [];
   function openDemo(src) {
     lastFocus = document.activeElement;
     const f = $('#demoFrame'); if (f.getAttribute('src') !== src) f.setAttribute('src', src);
     $('#demoNewTab').setAttribute('href', src);
     modal.hidden = false; document.body.style.overflow = 'hidden';
+    held = [...document.body.children].filter(n => n !== modal && !/^(SCRIPT|STYLE)$/.test(n.tagName) && !n.inert); held.forEach(n => { n.inert = true; });   // 뒤 본문으로 초점이 새지 않게
+    $('.box', modal).tabIndex = -1;   // 창 안 글자를 누른 뒤 방향키가 뒤 장을 넘기지 않게
     window.MOTION && window.MOTION.pauseAll();
     $('[data-close].iconbtn', modal).focus();
   }
-  function closeDemo() { modal.hidden = true; document.body.style.overflow = ''; lastFocus && lastFocus.focus(); }
+  function closeDemo() { if (modal.hidden) return; modal.hidden = true; held.forEach(n => { n.inert = false; }); held = []; document.body.style.overflow = ''; lastFocus && lastFocus.focus(); }
   modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDemo(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeDemo(); });
+  /* 데모 안을 누른 뒤에도 Esc 로 닫기 — 데모 자체 팝업(#modal) · 달력 전체 화면(.calfull)이 열려 있었으면 그것만 닫힌다. file:// 은 iframe 접근이 막혀 예전대로 */
+  $('#demoFrame').addEventListener('load', e => { try { const w = e.target.contentWindow; let own = false;
+    w.addEventListener('keydown', k => { if (k.key === 'Escape') own = !!w.document.querySelector('#modal:not([hidden]), .calfull'); }, true);
+    w.addEventListener('keydown', k => { if (k.key === 'Escape' && !own && !k.defaultPrevented) closeDemo(); });
+  } catch (err) {} });
 
   /* ------------------------------------------------------------ pillars */
   function shortTitle(id) { if (SECTION_LINKS[id] && SECTION_LINKS[id][1]) return SECTION_LINKS[id][1]; const p = R.projects.find(x => x.id === id); return p ? p.title.split(' — ')[0] : id; }
@@ -1046,10 +1057,10 @@
   /* ------------------------------------------------------------ career */
   function ym(v) { const [y, mo] = v.split('.').map(Number); return y + (mo - 1) / 12; }
   function renderCareer() {
-    const now = ym(R.config.asOf.slice(0, 7).replace('-', '.'));
+    const d0 = new Date(), now = d0.getFullYear() + d0.getMonth() / 12;   // 재직 중 막대는 오늘까지(paintPeriods 와 같은 기준 — asOf 는 성과 데이터 기준일)
     const jobs = R.jobs, exp = R.experience || [];
     const all = [...jobs.map(j => ({ ...j, kind: 'job' })), ...exp.map(e => ({ ...e, kind: 'exp' }))];
-    const t0 = 2016, t1 = Math.ceil(now + 0.1);
+    const t0 = 2016, t1 = Math.ceil(now + 1 / 12 - 1e-6);
     const host = $('#gantt');
     const draw = () => {
       // 좁은 화면(휴대폰)은 가로 스크롤 없이 한 화면에 — 회사 이름 칸과 오른쪽 여백을 줄이고 연도는 2년 간격
@@ -1094,6 +1105,7 @@
         if (!card) return;
         g.classList.add('go'); g.setAttribute('role', 'link'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', `${g.dataset.co} 경력 보기`);
         const go = () => {
+          if (document.documentElement.classList.contains('tabmode')) { const a = el('a', { href: '#' + card.id, hidden: '' }); document.body.appendChild(a); a.click(); a.remove(); return; }   // 장 넘김 — topics.js 의 페이지 안 링크 처리로 그 카드가 있는 장으로
           const mastH = $('.mast').offsetHeight;
           scrollTo({ top: card.getBoundingClientRect().top + scrollY - mastH - 12, behavior: reduceMotion ? 'auto' : 'smooth' });
           card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
@@ -1110,10 +1122,10 @@
     $('#jobs').addEventListener('mouseover', e => { const j = e.target.closest('.job'); if (j) linkCareer(j.dataset.co, true); });
     $('#jobs').addEventListener('mouseleave', () => linkCareer('', false));
     $('#jobs').innerHTML = jobs.map(j => `
-      <article class="job${j.now ? ' is-now' : ''}" data-co="${j.co}">
+      <article class="job${j.now ? ' is-now' : ''}" id="job-${jobs.indexOf(j) + 1}" data-co="${j.co}">
         <div class="job-side">
           ${j.now ? '<span class="now">재직 중</span>' : ''}
-          <div class="co">${j.co}<small>${j.sub}</small></div>
+          <div class="co" role="heading" aria-level="3">${j.co}<small>${j.sub}</small></div>
           <div class="per">${j.from} – ${j.to || '현재'}</div>
           <div class="role">${j.role}</div>
         </div>
@@ -1131,7 +1143,7 @@
     if (SC && SC.length && sh) {
       sh.hidden = false;
       sh.innerHTML = `<div class="sc-row sc-head" aria-hidden="true"><span>브랜드</span><span>연 매출</span><span>연 광고비</span><span>역할</span></div>` + SC.map(x => `
-        <a class="sc-row" href="#jobs" data-co="${x.co}">
+        <a class="sc-row" href="#job-${jobs.findIndex(j => j.co === x.co) + 1}" data-co="${x.co}">
           <span class="sc-b"><b>${x.brand}</b><small>${x.sub} · ${x.when}</small></span>
           <span class="sc-n"><small>연 매출</small>${x.rev}</span>
           <span class="sc-n ad"><small>연 광고비</small>${x.ad}</span>
@@ -1221,7 +1233,9 @@
         <p class="pp">${p.price}</p>
       </article>`).join('');
     if (R.faq) $('#faqList').innerHTML = R.faq.map(f => `<details class="faq"><summary>${f.q}</summary><p>${f.a}</p></details>`).join('');
-    addEventListener('beforeprint', () => $$('.faq').forEach(d => d.open = true)); // 인쇄 · PDF 에서는 답을 모두 펼친다
+    // 인쇄 · PDF 에서는 답을 모두 펼친다 — 끝나면 인쇄 때 펼친 것만 되접는다(data-print-open 은 방문 분석이 거짓 펼침을 거르는 표시이기도)
+    addEventListener('beforeprint', () => $$('.faq:not([open])').forEach(d => { d.setAttribute('data-print-open', ''); d.open = true; }));
+    addEventListener('afterprint', () => $$('.faq[data-print-open]').forEach(d => { d.open = false; d.removeAttribute('data-print-open'); }));
   }
 
   /* ------------------------------------------------------------ 직무점수 */
@@ -1281,7 +1295,7 @@
       const t = j.now || !j.to ? today : ym2n(j.to);
       if (t != null && t >= f) total += t - f + 1;
     });
-    const txt = { tenure: tenure + '개월', career: fmtMonths(total) };
+    const txt = { tenure: tenure + '개월', span: (S.months.length - tenureIdx) + '개월', career: fmtMonths(total) };   // span = 성과 데이터가 있는 운영 개월(운영 시작 달 ~ series.js 끝 달) — 오늘이 지나도 숫자와 어긋나지 않는다
     document.querySelectorAll('[data-auto]').forEach(el => { const v = txt[el.dataset.auto]; if (v) el.textContent = v; });
     if (total) R.profile.career = '실무 ' + txt.career;
   }
@@ -1342,7 +1356,8 @@
     const root = document.documentElement; const label = $('#themeLabel');
     const names = { system: '자동', light: '라이트', dark: '다크' };
     const cur = () => root.getAttribute('data-theme') || 'system';
-    label.textContent = names[cur()];
+    const nameBtn = t => { const b = $('#themeBtn'); if (b) b.setAttribute('aria-label', `화면 테마 바꾸기 — 지금 ${names[t]}`); };   // 보이는 글자(지금 테마)를 이름에도
+    label.textContent = names[cur()]; nameBtn(cur());
     /* (본판 2026-11-28 f3df9d9 → 이 판 11-29, 본인 「다크 모드를 기본 화면으로 하고 밝기를 직접 조정」) 테마 단추 = 작은 창 — 테마(다크 · 라이트 · 자동) + 다크 바탕 밝기 4단계.
        예전엔 누를 때마다 자동 → 라이트 → 다크로 돌았다. 단추를 더하지 않아 상단 바 · 장 넘김 GNB 배치는 그대로.
        저장 psj-theme = dark · light · system(없으면 다크 — 머리 스크립트), psj-dim = 0 · 2 · 3(1 기본은 지움) — 포트폴리오 본판과 같은 출처라 함께 쓴다.
@@ -1368,7 +1383,7 @@
     const syncMeta = () => { const t = cur(), pc = PAPER[dimOf()]; $$('meta[name="theme-color"]').forEach(m => { m.content = t === 'light' ? '#f3f5f9' : (t === 'dark' || /dark/.test(m.media)) ? pc : '#f3f5f9'; }); };
     const sync = () => {
       const t = cur(), d = dimOf(), dk = darkNow();
-      label.textContent = names[t];
+      label.textContent = names[t]; nameBtn(t);
       $$('[data-t]', pop).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
       range.value = d; range.disabled = !dk; range.setAttribute('aria-valuetext', DIM[d]);
       note.textContent = dk ? DIM[d] : '다크에서만';
@@ -1406,6 +1421,7 @@
       sync();
     });
     pop.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation(); });   // 장 넘김 키(← → Space)와 겹치지 않게
+    pop.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = $$('button, input:not(:disabled)', pop), last = f[f.length - 1]; if ((!e.shiftKey && document.activeElement === last) || (e.shiftKey && document.activeElement === f[0])) { e.preventDefault(); closePop(true); } });   // 양 끝에서 Tab — 닫고 테마 단추로
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); closePop(true); } }, true);
     // 바깥 누름 → 닫기. 테마 전환 0.7초(fx-vt — 화면이 사진으로 덮여 무엇을 눌러도 html 로 잡힘) 동안은 닫지 않는다(연달아 고를 때 창이 닫히던 것)
     document.addEventListener('pointerdown', e => { if (!pop.hidden && !root.classList.contains('fx-vt') && !pop.contains(e.target) && !tBtn.contains(e.target)) closePop(); }, true);
@@ -1424,13 +1440,14 @@
     };
     /* (2026-11-05) 저장되는 PDF 파일 이름 — 크롬은 문서 제목을 기본 파일 이름으로 쓴다. 「전체 PDF」 · 「요약 PDF」가 같은 이름(「박성준 · 프리랜서 퍼포먼스 마케터」)으로
        저장돼 받는 쪽에서 구분이 안 되던 것 → 인쇄하는 동안만 「박성준_프리랜서_퍼포먼스마케터_전체(요약)_YYYYMM」으로 바꾸고 끝나면 되돌린다(Ctrl+P 도 beforeprint 로 같다 · 웹 이력서 본판과 같은 방식) */
-    const baseTitle = document.title;
+    let titleBefore = null;   // 장 넘김은 제목이 장마다 바뀌므로 인쇄 직전 제목을 적어 둔다
     const printTitle = () => {
+      if (titleBefore == null) titleBefore = document.title;
       const d = new Date(), ym = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0');
       document.title = `박성준_프리랜서_퍼포먼스마케터_${document.body.classList.contains('print-short') ? '요약' : '전체'}_${ym}`;
     };
     addEventListener('beforeprint', printTitle);
-    addEventListener('afterprint', () => { document.title = baseTitle; });
+    addEventListener('afterprint', () => { if (titleBefore != null) document.title = titleBefore; titleBefore = null; });
     const printAll = done => {
       const go = () => { printTitle(); window.print(); if (done) setTimeout(done, 1500); };   // done: afterprint 가 오지 않는 브라우저 대비
       const pend = loadLazy();
@@ -1456,13 +1473,13 @@
       if (t && !TOUCH) {                       // PC: 전화 앱 대신 번호를 복사
         e.preventDefault();
         const ok = await copyText(t.dataset.tel);
-        flashBtn(t); toast(ok ? `전화번호 ${t.dataset.tel} 를 복사했어요 — 휴대폰에서 누르면 바로 전화됩니다` : `전화번호: ${t.dataset.tel}`);
+        if (ok) flashBtn(t); toast(ok ? `전화번호 ${t.dataset.tel} 를 복사했어요 — 휴대폰에서 누르면 바로 전화됩니다` : `전화번호: ${t.dataset.tel}`);
         return;
       }
-      const c = e.target.closest('.cta-btn[data-copy], .dock-b[data-copy]');
+      const c = e.target.closest('.cta-btn[data-copy], .dock-b[data-copy], .ask-copy[data-copy]');
       if (c) {
         const ok = await copyText(c.dataset.copy);
-        flashBtn(c); toast(ok ? c.dataset.toast : `메일 주소: ${c.dataset.copy}`);
+        if (ok) flashBtn(c); toast(ok ? c.dataset.toast : c.matches('.ask-copy') ? '복사하지 못했어요 — 위 네 가지를 메일에 적어 주세요' : `메일 주소: ${c.dataset.copy}`);
         return;
       }
       const b = e.target.closest('[data-copy]'); if (!b) return;
@@ -1634,6 +1651,13 @@
   wireReplay();
   wireSkip();
   wireMeta();
+  /* (본판 cad92e2 → 이 판 12-23) <br> 로 나눈 문장을 줄마다 한 칸(.tw-seg)으로 — style.css 의 줄바꿈 맞춤(text-wrap: balance)이 문장마다 따로 먹게 */
+  $$('main .hook, main .lede').forEach(p => {
+    if (!p.querySelector(':scope > br') || p.querySelector('.tw-seg')) return;
+    const parts = p.innerHTML.split(/<br\s*\/?>/i);
+    if (parts.length < 2 || parts.some(s => /<\/?(?:div|p|ul|li)\b/i.test(s))) return;
+    p.innerHTML = parts.map(s => `<span class="tw-seg">${s}</span>`).join('');
+  });
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);
   // (본판 2026-12-03 c4b306b → 이 판 12-05) 부팅 가림 떼기 — 다 그린 뒤 두 프레임째 그림 직전. 첫 프레임에 ResizeObserver 가 건 맞춤(rAF)이

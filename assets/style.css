@@ -1370,10 +1370,10 @@ body { overflow-x: clip; }
    --ink-3 (캡션 · 기간 · 부가 설명) 이 종이색(#f3f5f9) 위에서 3.17:1 이라
    WCAG AA 기준(본문 4.5:1)에 못 미쳤다. #7d8ba0 → #5f6d82 로 4.65:1.
    다크 모드 값(#707f94, 4.68:1)은 그대로 둔다. */
-:root { --ink-3: #5f6d82; }
+:root { --ink-3: #5d6b80; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink-3: #9ca8ba; } }   /* (본판 11-28 · 이 판 11-29) #707f94 → 밝게(바탕 밝기 「더 밝게」에서도 4.5:1 넘게) */
 :root[data-theme="dark"] { --ink-3: #9ca8ba; }
-:root[data-theme="light"] { --ink-3: #5f6d82; }
+:root[data-theme="light"] { --ink-3: #5d6b80; }
 
 /* ===== (2026-09-20) 연락처 아래 칸이 4개(찾고 있는 자리 · 자격 · 학력 · 기타)로 늘어 =====
    넓은 화면은 4열, 중간은 2×2, 휴대폰은 1열. 인쇄도 2열로 묶어 세로를 아낀다. */
@@ -1522,7 +1522,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 .cta-btn.is-mail .cta-act { background: rgba(255,255,255,.2); color: var(--cta-ink); }
 .cta-act svg { width: 13px; height: 13px; }
 .cta-act em { font-style: normal; }
-.cta-btn.done .cta-act { background: var(--good); color: #fff; }
+.cta-btn.done .cta-act { background: var(--good); color: var(--paper); }
 .cta-note { grid-column: 1 / -1; margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
 .cta-note svg { width: 13px; height: 13px; color: var(--ink-3); }
 .cta-note a { font-weight: 700; color: var(--accent-ink); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -2588,3 +2588,40 @@ main:focus { outline: none; }
   .pillar .ev a, .job-main .see a { min-height: 32px; }
   #footLine a { display: inline-block; padding-block: 11px; margin-block: -11px; }
 }
+
+/* ============================================================ 2026-12-23 전체 점검 손질 — 접근성 · 줄바꿈 · 좁은 폭 · PDF 경력 카드 */
+.mp-big .from, .proj .facts .fv .from { color: var(--ink-3); }   /* 줄 그은 옛 숫자 — 라이트 2.25 → 5.41:1 (--before 는 차트가 같이 써서 그대로) */
+#demoModal .box:focus { outline: none; }   /* 창 안을 눌렀을 때만 받는 초점(app.js openDemo) */
+body > .dock:not(.on) { visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }   /* 안 보이는 연락 단추에 키보드 초점이 가지 않게 */
+/* 동작 줄이기 — 띠배너는 옆으로 밀어 볼 수 있되 굵은 스크롤 막대는 숨김 */
+@media (prefers-reduced-motion: reduce) {
+  .tk-viewport { scrollbar-width: none; }
+  .tk-viewport::-webkit-scrollbar { display: none; }
+}
+@media screen and (max-width: 600px) {
+  .more li { display: block; }   /* flex 칸으로 갈라지지 않고 한 문장으로 */
+  .more li::before { margin-right: 6px; }
+}
+@media screen and (min-width: 861px) and (max-width: 1100px) {
+  .proj:not(.wide) .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 2+1 로 놓여 빈 칸이 남던 것 */
+}
+/* (본판 cad92e2 → 이 판) 줄바꿈 맞춤 — 화면에서만(인쇄에 걸면 요약 PDF 가 한 장 늘 수 있다). .tw-seg 는 app.js 가 <br> 자리마다 만든다 */
+@media screen {
+  body { text-wrap: pretty; }
+  main:not(#_tw) :is(li, .hook, figcaption, .how-pd, .note, dd):not(.kpi, .kpi *) { text-wrap: balance; }
+  main .tw-seg { text-wrap: balance; }
+}
+main .tw-seg { display: block; }
+/* (본판 98d4166 → 이 판) PDF 경력 카드 꼬리 외톨이 */
+@media print {
+  .job-main ul { gap: 3px !important; }
+  .job-main li { line-height: 1.42; }
+  .job-main .groups { display: flex !important; gap: 14px 26px; align-items: flex-start; }
+  .job-main .groups > * { flex: 1 1 0; min-width: 0; }
+  .job-main .see { margin-top: 6px; }
+  #career .jobs > .job:last-child { break-inside: avoid !important; }
+}
+/* 문의 칸 「문의 양식 복사」 — 네 가지 빈칸이 든 글을 복사(app.js renderHero form) */
+.ask-copy { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 10px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.ask-copy svg { width: 15px; height: 15px; }
+.job[id] { scroll-margin-top: calc(var(--mast-h, 64px) + 8px); }   /* #job-N 주소로 바로 열 때 상단 바에 안 덮이게 */

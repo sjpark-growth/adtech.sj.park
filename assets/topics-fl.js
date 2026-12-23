@@ -21,6 +21,8 @@
     else if (dock.parentElement !== document.body) document.body.appendChild(dock);
   };
   place();
+  const t0 = document.title, fixTitle = () => { document.title = document.title.replace('박성준 · Growth Report 2026', t0); };   // topics.js 는 본판과 같은 파일이라 제목의 본판 이름을 여기서 바꾼다
+  document.addEventListener('tm:nav', fixTitle); document.addEventListener('tm:ready', fixTitle);
   new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('tm:stop', place);
   document.addEventListener('tm:ready', place);
