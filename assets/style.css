@@ -2570,3 +2570,21 @@ main:focus { outline: none; }
 #nojs h4 { font-size: 1rem; margin: 18px 0 4px; }
 #nojs ul { margin: 6px 0 10px; padding-left: 1.2em; }
 #nojs .nojs-note { color: var(--ink-3, #5d6b80); font-size: .9rem; }
+
+/* ===== 스크롤판에서도 쓰던 paged.css 규칙 — paged.css 를 「장으로 보기」 때 받게 되어 여기로도(같은 글자) ===== */
+.mast .tools .iconbtn#modeBtn { gap: 0; padding: 0 11px; white-space: nowrap; }
+.mast .tools .iconbtn#modeBtn svg { display: none; }
+.mast .tools .iconbtn#modeBtn span { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; display: inline;
+  padding: 0; background: none; color: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; }
+@media (max-width: 760px) {
+  .mast .shell:has(#modeBtn) { row-gap: 6px; }
+  .mast .tools:has(#modeBtn) { gap: 4px; }
+  .mast .tools:has(#modeBtn) .iconbtn:not(#enBtn):not(#modeBtn) { font-size: 0; gap: 0; padding: 0 10px; }
+  .mast .tools:has(#modeBtn) .iconbtn:not(#modeBtn) span { display: none; }
+}
+@media (pointer: coarse) {
+  .player .pbtn { width: 40px; height: 40px; }
+  .mb-dots button { height: 40px; }
+  .pillar .ev a, .job-main .see a { min-height: 32px; }
+  #footLine a { display: inline-block; padding-block: 11px; margin-block: -11px; }
+}
