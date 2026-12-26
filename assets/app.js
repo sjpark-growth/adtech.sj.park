@@ -1016,7 +1016,8 @@
     window.MOTION && window.MOTION.pauseAll();
     $('[data-close].iconbtn', modal).focus();
   }
-  function closeDemo() { if (modal.hidden) return; modal.hidden = true; held.forEach(n => { n.inert = false; }); held = []; document.body.style.overflow = ''; lastFocus && lastFocus.focus(); }
+  function closeDemo() { if (modal.hidden) return; modal.hidden = true; held.forEach(n => { n.inert = false; }); held = []; document.body.style.overflow = ''; lastFocus && lastFocus.focus();
+    window.MOTION && window.MOTION.resumeVisible && window.MOTION.resumeVisible(); }   // 보고 있던 영상은 이어서
   modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDemo(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeDemo(); });
   /* 데모 안을 누른 뒤에도 Esc 로 닫기 — 데모 자체 팝업(#modal) · 달력 전체 화면(.calfull)이 열려 있었으면 그것만 닫힌다. file:// 은 iframe 접근이 막혀 예전대로 */
