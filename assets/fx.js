@@ -346,7 +346,8 @@ void main(){
         s.x = lerp(s.x, s.tx, .16); s.y = lerp(s.y, s.ty, .16);
         const idle = Math.abs(s.x) < .02 && Math.abs(s.y) < .02 && !s.tx && !s.ty;
         if (idle) { n.style.removeProperty(s.kind === 't' ? 'rotate' : 'translate'); n.classList.remove('fx-tilting'); items.delete(n); return; }
-        busy = true;
+        // (2026-12-23 · 본판과 같음) 목표에 닿으면 쉰다 — 마우스를 메뉴 · 카드 위에 가만히 두면 루프가 끝없이 돌았다. 다시 움직이면 kick() 이 깨운다
+        if (Math.abs(s.x - s.tx) > .01 || Math.abs(s.y - s.ty) > .01) busy = true;
         if (s.kind === 't') {
           const ang = Math.hypot(s.x, s.y);
           n.style.rotate = ang < .01 ? '' : `${(-s.y / ang).toFixed(3)} ${(s.x / ang).toFixed(3)} 0 ${ang.toFixed(2)}deg`;
