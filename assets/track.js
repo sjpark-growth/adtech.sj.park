@@ -271,7 +271,7 @@
       leaves++;
       clarity('set', 'exit_section', id);
       push({ event: 'psj_leave', psj_section: id, psj_section_index: r[1] + 1, psj_section_total: n, psj_depth: Math.round(100 / n), psj_seen: 1,
-        psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: 0, psj_leave_n: leaves, psj_view: view() });
+        psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: 0, psj_leave_n: leaves, psj_via: leaveVia(t), psj_view: view() });
       return;
     }
     if (!cur) return;
@@ -280,10 +280,12 @@
     // Clarity 「나간 곳」 — 숨길 때만 넣는다(Clarity 는 pagehide 때 마지막 묶음을 보내며 그때 태그도 싣는다). 탭을 오가면 값이 여럿 — 녹화 끝의 마지막 값이 진짜 나간 곳
     clarity('set', 'exit_section', cur);
     push({ event: 'psj_leave', psj_section: cur, psj_section_index: curIdx + 1, psj_section_total: curN, psj_depth: depth(), psj_seen: nSeen,
-      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: secSec(), psj_leave_n: leaves, psj_view: view() });
+      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: secSec(), psj_leave_n: leaves, psj_via: leaveVia(t), psj_view: view() });
   }
+  // (2026-12-23 · 본판 fddaaf8 옮김) 새 탭으로 여는 링크(데모 새 창 등)를 누른 직후 숨은 것은 떠난 게 아니다 — psj_via=newtab 으로 나눈다(보통 나감은 빈 값을 분명히 실어 앞 이벤트의 nav 가 따라가지 않게)
+  var newTabAt = 0, leaveVia = function (t) { return newTabAt && t - newTabAt < 1500 ? 'newtab' : ''; };
   D.addEventListener('visibilitychange', function () {
-    if (D.visibilityState === 'hidden') { hidden(); return; }
+    if (D.visibilityState === 'hidden') { hidden(); newTabAt = 0; return; }
     if (!visAt) visAt = now();
     if (cur && !secAt) secAt = now();
     // 쉬는 중에 돌아옴 — 숨기 전에 걸어 둔 멈춤 확인(두 프레임)은 무르고(navSeq) 이어지는 스크롤을 처음부터 본다 · 멈추면 도착한 절 하나만
@@ -303,6 +305,7 @@
   D.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('a,button'); if (!el) return;
     var h = el.getAttribute('href') || '', m;
+    if (el.tagName === 'A' && h && !/^#/.test(h) && (el.target === '_blank' || e.ctrlKey || e.metaKey)) newTabAt = now();
     // 사이트 안 새 탭(데모 새 창 등)으로 유입 표시 넘기기 — 보낼 때만 · (direct) 여도 덮어써 옛 값이 새 탭에 붙지 않게
     if (live && el.tagName === 'A' && el.target === '_blank' && el.host === location.host) store('localStorage', LAST, JSON.stringify({ s: src, a: angle, t: now() }));
     if (el.id === 'printBtn') return act('print_click', 'full');
