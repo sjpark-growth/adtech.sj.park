@@ -2626,3 +2626,26 @@ main .tw-seg { display: block; }
 .ask-copy svg { width: 15px; height: 15px; }
 .job[id] { scroll-margin-top: calc(var(--mast-h, 64px) + 8px); }   /* #job-N 주소로 바로 열 때 상단 바에 안 덮이게 */
 .player .bar { touch-action: pan-y; }   /* 영상 재생 막대 — 옆으로 끄는 손짓은 막대가, 위아래는 화면 스크롤 */
+/* ============================================================ (본판 2026-12-23 전체 점검 → 이 판 2026-12-26) 이 판에서 재 보니 실제로 있던 것만 옮김 */
+/* 키보드(Shift+Tab)로 거슬러 올라갈 때 초점이 상단 바 뒤로 숨지 않게 — 1463폭 61곳 중 8곳 · 390폭 60곳 중 11곳이 가렸다. 장 넘김은 --mast-h 뜻이 달라 뺀다 */
+@media screen {
+  html:not(.tabmode) main :is(a, button, input, summary, [tabindex="0"]) { scroll-margin-block: calc(var(--mast-h, 64px) + 16px) 16px; }
+  html:not(.tabmode) .tk-viewport { scroll-margin-top: calc(var(--mast-h, 64px) + 8px); }   /* 띠배너(옆으로 미는 칸)도 */
+}
+/* 태블릿 폭 — 「핵심 성과」 가 「성과 리포트」 제목과 그 카드 사이에 끼지 않게 앞으로(인쇄 순서는 그대로) */
+@media screen and (min-width: 601px) and (max-width: 1100px) {
+  .hero-r .hkey { order: 0; }
+  .hero-r .mb-h { order: 1; margin-top: 10px; }
+}
+/* 1180px 보다 좁으면 구간이 바뀔 때 잠깐 뜨는 목차 이름이 본문 글자를 덮는다 → 마우스 · 키보드로 갔을 때만 */
+@media screen and (max-width: 1179px) {
+  .rail.flash:not(:hover):not(:focus-within) a[aria-current="true"] .rl { opacity: 0; }
+}
+/* 윈도 고대비 — 고른 단추 · 지금 메뉴 · 영상 재생 막대가 배경에 묻혀 안 보이던 것. 빛 장식은 끈다 */
+@media (forced-colors: active) {
+  .player .bar .trk, .dash-bar .trk { forced-color-adjust: none; background: GrayText; }
+  .player .bar .fil, .dash-bar .fil { forced-color-adjust: none; background: Highlight; }
+  .rail a[aria-current="true"] i { forced-color-adjust: none; background: Highlight; border-color: Highlight; }
+  .fx-stage, .fx-spot, .fx-spot-stage { display: none; }
+  button[aria-pressed="true"], .mast nav a[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
