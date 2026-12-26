@@ -23,9 +23,12 @@
     btn.setAttribute('aria-pressed', String(deck));
   };
   const anchorInScroll = () => {
-    const y = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mast-h')) || 60) + 30;
+    const y = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mast-h')) || 60) + 80;   // (2026-12-24) 30 → 80 — # 링크로 온 카드는 절 제목 띠만큼(style.css 46 · 등장 전 72px) 아래에 멈춰, 그 카드가 아니라 주요 업무 첫 장이 열렸다
     const hit = n => { const r = n.getBoundingClientRect(); return r.top <= y && r.bottom > y; };
-    return $$('.proj[id], .xd[id]').find(hit) || $$('main > section[id]').find(hit) || null;
+    const h = /^#((?:p|xd)-[\w-]+)$/.exec(location.hash), to = h && document.getElementById(h[1]);   // 한 줄에 카드가 둘이라 왼쪽 것이 먼저 걸린다 — 링크로 온 카드가 그 자리에 있으면 그 카드
+    if (to && hit(to)) return to;
+    // (2026-12-23) 첫 화면은 id 가 없어 못 찾았고, 그러면 주소에 남은 #career 같은 옛 메뉴 자리의 장으로 열렸다 — 그 지점을 지난 마지막 절, 없으면 첫 화면
+    return $$('.proj[id], .xd[id]').find(hit) || $$('main > section').filter(n => n.offsetParent !== null && n.getBoundingClientRect().top <= y).pop() || document.querySelector('.hero');
   };
   const save = v => { try { store().setItem(KEY, v); } catch (e) {} };
   const tell = v => { try { document.dispatchEvent(new CustomEvent('psj:view', { detail: v })); } catch (e) {} };
