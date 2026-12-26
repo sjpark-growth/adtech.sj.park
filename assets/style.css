@@ -2022,6 +2022,11 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 /* 대시보드 축소판 — 데모가 뜨기 전엔 뒤에 깐 썸네일이 보인다(app.js 가 배경을 넣는다) */
 .dash-view { background-size: cover; background-position: 0 0; background-repeat: no-repeat; }
 .dash-view iframe { background: transparent; }
+/* 데모를 내려 둔 동안(data.js demoOff) — 누르는 칸이 아니라 그림만 */
+.mp-shot.is-off { cursor: default; }
+.mp-shot.is-off:hover img { transform: none; }
+.dash-view.is-off img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; display: block; }
+@media screen { html[lang] #dash .dash-frame.is-off { align-self: start; height: auto; } html[lang] #dash .dash-frame.is-off .dash-view { flex: none; aspect-ratio: 16 / 9; min-height: 0; } }   /* 장 넘김에서도 그림 비율대로 */
 /* 상단 바가 두 줄로 접힐 때(app.js 가 .tight 를 붙인다) — 꼬리표 · 테마 글자를 숨기고 버튼 여백을 줄여 한 줄로
    (본판 2026-12-03 c4b306b → 이 판 12-05) 1101px 이상에서만 — 붙이는 곳(index.html 상단 바 바로 뒤 · app.js setMastH)도 그 폭에서만 붙인다 */
 @media (min-width: 1101px) {

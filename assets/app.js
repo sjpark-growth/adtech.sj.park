@@ -248,7 +248,16 @@
     const feat = R.projects.find(x => x.featured) || {};
     R.board.filter(b => !b.off).forEach((b, i) => {
       const a = el('article', { class: 'mp' + (b.poster ? ' mp-dash' : ''), 'data-id': b.id, style: `--d:${i}` });
-      const head = `<header><div>${b.group ? `<span class="mp-group ${b.poster ? 'g-live' : b.tone === 'eff' ? 'g-body' : 'g-roas'}">${b.poster ? '<i aria-hidden="true"></i>' : ''}${b.group}</span>` : ''}<h3>${b.title}</h3></div><span class="mp-tag">${b.tag}</span></header>`;
+      const head = `<header><div>${b.group ? `<span class="mp-group ${b.poster && !feat.demoOff ? 'g-live' : b.poster || b.tone === 'eff' ? 'g-body' : 'g-roas'}">${b.poster && !feat.demoOff ? '<i aria-hidden="true"></i>' : ''}${b.group}</span>` : ''}<h3>${b.title}</h3></div><span class="mp-tag">${b.tag}</span></header>`;
+      if (b.poster && feat.demoOff) {
+        // 데모를 내려 둔 동안(data.js demoOff) — 누르는 단추 없이 그림만
+        a.innerHTML = `${head}
+          <p class="mp-sub">${b.sub}</p>
+          <div class="mp-shot is-off"><img src="${b.poster}" alt="퍼포먼스 데이터 대시보드 첫 화면" width="640" height="360" decoding="async"><span class="mp-badge">숫자는 모두 임의 값</span></div>
+          <p class="mp-span">${b.span || ''}<a href="#dash">설명 보기 ↓</a></p>`;
+        host.appendChild(a);
+        return;
+      }
       if (b.poster) {
         // 대시보드 칸 — 가벼운 썸네일만 먼저 보이고, 누르면 실제 데모를 크게 연다
         a.innerHTML = `${head}
@@ -577,6 +586,18 @@
     const p = R.projects.find(x => x.featured); if (!p) return;
     $('#dash-h').textContent = p.headline || p.title;
     const frame = $('#dashFrame'), side = $('#dashSide');
+    const facts = p.facts.map(f => `<li><span class="fv">${f.v}<small>${f.u}</small></span><span class="fk">${f.k}</span></li>`).join('');
+    const intro = `<div class="proj-meta">${p.pill ? `<span class="pill ${p.pill.c}">${p.pill.t}</span>` : ''}${p.meta.map(x => `<span>${x}</span>`).join('<span aria-hidden="true">·</span>')}</div>
+      <p class="hook">${p.hook}</p>`;
+    const rest = `<ul class="facts">${facts}</ul>
+      <ul class="how">${p.how.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    if (p.demoOff) {   // 데모를 내려 둔 동안 — 화면 그림과 설명만(축소판 · 영상 · 크게 보기 단추 없음)
+      const pic = (R.board.find(b => b.poster) || {}).poster;
+      frame.classList.add('is-off');
+      frame.innerHTML = `<div class="dash-view is-off">${pic ? `<img src="${pic}" alt="퍼포먼스 데이터 대시보드 첫 화면" width="640" height="360" decoding="async">` : ''}<span class="dash-badge">숫자는 모두 임의 값</span></div>`;
+      side.innerHTML = intro + rest;
+      return;
+    }
     frame.innerHTML = `
       <div class="dash-view">
         <iframe data-src="${p.tourSrc}" title="퍼포먼스 대시보드 축소판" tabindex="-1" aria-hidden="true"></iframe>
@@ -587,17 +608,14 @@
         <div class="cap" aria-hidden="true"></div>
         <div class="ctl"><button class="pbtn" type="button" aria-label="재생">${ICON.play}</button><div class="bar"><div class="trk"><div class="fil"></div></div></div><span class="time">0:00</span></div>
       </div>`;
-    const facts = p.facts.map(f => `<li><span class="fv">${f.v}<small>${f.u}</small></span><span class="fk">${f.k}</span></li>`).join('');
     side.innerHTML = `
-      <div class="proj-meta">${p.pill ? `<span class="pill ${p.pill.c}">${p.pill.t}</span>` : ''}${p.meta.map(x => `<span>${x}</span>`).join('<span aria-hidden="true">·</span>')}</div>
-      <p class="hook">${p.hook}</p>
+      ${intro}
       <div class="modesw" role="group" aria-label="보기 방식">
         <button type="button" data-mode="mini" aria-pressed="true">${ICON.grid}축소판</button>
         <button type="button" data-mode="video" aria-pressed="false">${ICON.play}영상으로 보기</button>
       </div>
       <div class="actions"><button class="btn" type="button" data-big>${ICON.expand}크게 보기 · 직접 조작</button><a class="btn ghost" href="${p.demo}" target="_blank" rel="noopener">${ICON.ext}새 창</a>${(Array.isArray(p.demo2) ? p.demo2 : p.demo2 ? [p.demo2] : []).map(d => `<a class="btn ghost" href="${d.href}" target="_blank" rel="noopener">${ICON.ext}${d.label}</a>`).join('')}</div>
-      <ul class="facts">${facts}</ul>
-      <ul class="how">${p.how.map(x => `<li>${x}</li>`).join('')}</ul>`;
+      ${rest}`;
 
     const view = $('.dash-view', frame), ifr = $('iframe', view), shield = $('.dash-shield', view);
     const bar = $('.dash-bar', frame), cap = $('.cap', bar), pbtn = $('.pbtn', bar), fil = $('.fil', bar), time = $('.time', bar), track = $('.bar', bar);
