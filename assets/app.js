@@ -603,7 +603,7 @@
     const bar = $('.dash-bar', frame), cap = $('.cap', bar), pbtn = $('.pbtn', bar), fil = $('.fil', bar), time = $('.time', bar), track = $('.bar', bar);
     const T = p.tour; const st = { mode: 'mini', t: 0, playing: false, last: 0, raf: 0, ready: false, visible: false, userPaused: false };
     const post = m => { try { ifr.contentWindow.postMessage(m, '*'); } catch (e) {} };
-    /* (2026-09-20) 축소판 데모는 약 870KB — 첫 화면에 필요 없으므로 이 구역이 가까워졌을 때 불러온다.
+    /* (2026-09-20) 축소판 데모는 4.3MB(압축 전송 약 1.4MB) — 첫 화면에 필요 없으므로 이 구역이 가까워졌을 때 불러온다.
        버튼을 먼저 누르는 경우를 대비해 조작 지점마다 loadFrame() 을 한 번 더 부른다(두 번째부터는 아무 일도 안 한다) */
     /* 데모가 뜨기 전에는 첫 화면과 같은 썸네일을 뒤에 깔아 빈 칸으로 보이지 않게 한다. 인쇄 직전까지 데모가 안 떴으면 썸네일이 찍힌다.
        첫 화면에 대시보드 썸네일이 올라오면서 이 구역이 위로 당겨져, 700px 여유로는 첫 로드 때 데모 본체까지 받게 된다 —
@@ -613,10 +613,39 @@
     let frameLoaded = false;
     const loadFrame = () => { if (frameLoaded || !ifr.dataset.src) return; frameLoaded = true; showPoster(); ifr.src = ifr.dataset.src; };
     addEventListener('beforeprint', showPoster);
+    /* (2026-12-26, 본판 10-11 · 11-20 · 11-22 · 12-23 규칙을 한 묶음으로) 저절로 받는 때를 줄인다 — 단추(크게 보기 · 축소판 · 영상으로 보기)를 누르면 언제나 바로 받는다.
+       ① 휴대폰(폭 600px 이하 · 가로로 든 휴대폰) · 데이터 절약 모드 = 썸네일만. 창이 넓어지면 ②
+       ② 그 밖 = 구역에 0.7초 머물고 굴림이 멈췄을 때(마지막 스크롤 뒤 0.25초) · 한가할 때. 굴려 지나가기만 하면 받지 않는다
+       ③ 장 넘김(html.tabmode) = 대시보드 판이 켜진 채 0.8초. 이 판은 장 넘김을 늦게 받아 도중에 켜지므로 tm:* 를 늘 듣고 그때그때 가른다 */
+    const narrow = window.matchMedia ? matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 500px)') : null;
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
     const watchFrame = () => {
+      if (saveData) return showPoster();
+      if (narrow && narrow.matches) {
+        showPoster();
+        const onWide = () => { if (narrow.matches) return; narrow.removeEventListener('change', onWide); watchFrame(); };
+        if (narrow.addEventListener) narrow.addEventListener('change', onWide);
+        return;
+      }
       if (!('IntersectionObserver' in window)) return loadFrame();
-      const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.disconnect(); loadFrame(); } }, { rootMargin: '200px 0px' });
-      io.observe($('#dash'));
+      let t = 0, at = 0, near = false;
+      const dash = $('#dash'), TM = ['tm:nav', 'tm:ready', 'tm:stop'];
+      const deck = () => document.documentElement.classList.contains('tabmode');
+      const here = () => { if (!deck()) return near; const pn = dash.closest('.tm-panel'); return !!pn && pn.classList.contains('on'); };
+      const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1000 }) : f => setTimeout(f, 0);
+      const moved = () => { at = performance.now(); };
+      const stop = () => { clearTimeout(t); io.disconnect(); removeEventListener('scroll', moved); TM.forEach(n => document.removeEventListener(n, arm)); };
+      const fire = () => {
+        if (frameLoaded) return stop();
+        if (!here()) return;
+        if (performance.now() - at < 250) { t = setTimeout(fire, 250); return; }   // 아직 굴리는 중 — 멈추면
+        stop(); idle(loadFrame);
+      };
+      const arm = () => { clearTimeout(t); if (frameLoaded) return stop(); if (!here()) return; showPoster(); t = setTimeout(fire, deck() ? 800 : 700); };
+      const io = new IntersectionObserver(es => { near = es[es.length - 1].isIntersecting; arm(); }, { rootMargin: '200px 0px' });
+      addEventListener('scroll', moved, { passive: true });
+      TM.forEach(n => document.addEventListener(n, arm));
+      io.observe(dash);
     };
     if (document.readyState === 'complete') watchFrame(); else addEventListener('load', watchFrame, { once: true });
     // 축소판 박스가 오른쪽 설명 높이만큼 늘어나면, 늘어난 만큼 대시보드를 더 보여 준다
@@ -1414,6 +1443,17 @@
       };
       // (2026-11-28 · 포트폴리오 본판과 같음) 고른 칸에서 원이 퍼지며 바뀐다(assets/fx.js themeSwap — View Transitions 가 없거나 효과를 끄면 바로 바뀜)
       if (window.FX && window.FX.themeSwap) window.FX.themeSwap(apply, b); else apply();
+    });
+    /* (2026-12-26, 본판 12-23) 뒤로 가기로 되살아난 화면(bfcache)은 머리 스크립트가 다시 돌지 않는다 — EN · 본판에서 바꾼 테마 · 밝기를 다시 읽는다 */
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      let t = null, d = null; try { t = localStorage.getItem('psj-theme'); d = localStorage.getItem('psj-dim'); } catch (err) { return; }
+      t = t === 'light' || t === 'system' ? t : 'dark'; d = /^[023]$/.test(d || '') ? d : null;
+      if (t === cur() && d === root.getAttribute('data-dim')) return;
+      if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+      if (d) root.setAttribute('data-dim', d); else root.removeAttribute('data-dim');
+      sync();
+      window.MOTION && window.MOTION.redrawAll();
     });
     range.addEventListener('input', () => {
       const v = +range.value;

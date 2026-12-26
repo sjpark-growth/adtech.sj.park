@@ -23,7 +23,7 @@
 <meta name="twitter:image" content="https://sjpark-growth.github.io/adtech.sj.park/assets/og-card-freelance.png?v=1223">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1a2b'/%3E%3Cpath d='M7 22 L13 15 L18 18 L25 9' fill='none' stroke='%238b9bff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 색 · 글꼴 토큰은 한국어판과 같은 파일에서 가져온다 (외부 요청 없음) -->
-<link rel="stylesheet" href="assets/style.css?v=202612261250">
+<link rel="stylesheet" href="assets/style.css?v=202612261253">
 <style>
   /* 영문 요약은 한 장짜리라 한국어판 레이아웃을 쓰지 않는다 — 토큰만 빌려 쓰고 배치는 여기서 한다 */
   body { background: var(--paper); color: var(--ink); font-family: var(--f-sans); line-height: 1.6; margin: 0; }
@@ -331,6 +331,15 @@
       try { localStorage.setItem('psj-theme', next); } catch (e) {}   // 「자동」도 적는다 — 안 적으면 다음에 다크로 시작
       label.textContent = names[next]; nameBtn(next);
     });
+    /* (2026-12-26) 뒤로 가기로 되살아난 화면(bfcache) — 한국어판에서 바꾼 테마 · 밝기를 다시 읽는다(app.js 와 같음) */
+    addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      var t = null, d = null; try { t = localStorage.getItem('psj-theme'); d = localStorage.getItem('psj-dim'); } catch (err) { return; }
+      if (t !== 'light' && t !== 'system') t = 'dark';
+      if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+      if (/^[023]$/.test(d || '')) root.setAttribute('data-dim', d); else root.removeAttribute('data-dim');
+      label.textContent = names[t]; nameBtn(t);
+    });
     /* (2026-11-05) 저장되는 PDF 파일 이름 — 인쇄하는 동안만 문서 제목을 Seongjoon_Park_Performance_Marketer_EN_YYYYMM 으로(한국어판 printTitle 과 같은 방식), 끝나면 되돌린다 */
     var baseTitle = document.title;
     var printTitle = function () { var d = new Date(); document.title = 'Seongjoon_Park_Performance_Marketer_EN_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2); };
@@ -351,6 +360,6 @@
   })();
 </script>
 <!-- (2026-11-29) 방문 흐름 분석 — 공개 주소에서만 GTM(GA4 · Clarity)을 받는다. 로컬 · 점검에서는 외부 요청 0. CLAUDE.md 8절 -->
-<script src="assets/track.js?v=202612261250"></script>
+<script src="assets/track.js?v=202612261253"></script>
 </body>
 </html>
