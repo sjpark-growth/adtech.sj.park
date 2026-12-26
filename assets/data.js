@@ -264,7 +264,7 @@ window.RESUME = {
      · off: true 인 칸은 그리지 않는다 — 쿠팡 윙은 아래 「핵심 성과」 줄로 옮겼다(되살리려면 off 를 지운다)
      · sub 는 두 줄까지 — 칸이 작아 세 줄이 되면 차트가 줄어든다 */
   board: [
-    { id: 'dash', group: 'DASHBOARD', title: '퍼포먼스 데이터 대시보드', tag: '26 → 1', sub: '광고 채널 26개를 <b>한 화면</b>에 · 대행 시 매주 공유', poster: 'assets/dash-poster.jpg', span: '원본 대조 검증 · 숫자는 모두 임의 값' },
+    { id: 'dash', group: 'LIVE DEMO', title: '퍼포먼스 데이터 대시보드', tag: '26 → 1', sub: '광고 채널 26개를 <b>한 화면</b>에 · 대행 시 매주 공유', poster: 'assets/dash-poster.jpg', span: '원본 대조 검증 · 숫자는 모두 임의 값' },
     { id: 'cp1', kind: 'line', series: 'cp1', mark: 'H1', color: 'var(--c-1p)', group: '쿠팡 1P · 로켓', tone: 'roas', title: '쿠팡 1P ROAS',
       tag: '+467%p', from: '1,426', to: '1,893', unit: '%',
       sub: '26.7–8 두 달 전환매출 <b>20.5억 → 24.7억</b> (+20.4%)<br>광고비 1.5억 → 1.3억 (−15.4%) · 전년 대비', span: 'ROAS 운영 전 6개월 평균 → 26년 상반기 평균' },
@@ -364,13 +364,10 @@ window.RESUME = {
   projects: [
     {
       id: 'dashboard', featured: true, motion: 'dashboard', video: null,
-      /* (2026-12-26) 데모를 새 버전으로 바꾸는 동안 내려 둠 — true 면 단추 · 축소판 없이 화면 그림만 보인다.
-         되살릴 때: 이 줄을 지우고 dashboard-demo.html 을 새 판으로, 꼬리표(pill 「라이브 데모」 · live) · hook 끝 문장 · board 의 group(LIVE DEMO) · en.html 위쪽 demo 단추를 되돌린다 */
-      demoOff: true,
-      meta: ['대행 시 제공', '매주 공유'], pill: { t: '데모 새 버전 준비 중', c: '' },
+      meta: ['대행 시 제공', '매주 공유'], pill: { t: '라이브 데모', c: 'live' },
       title: '퍼포먼스 데이터 대시보드 — 맡기시면 이 화면으로 보고합니다',
       headline: '퍼포먼스 데이터 대시보드',
-      hook: '대행 기간 동안 <b>제공되는 퍼포먼스 데이터 대시보드</b>입니다. 매체마다 흩어진 리포트를 <b>원본과 대조해 한 화면</b>에 모으고, 매주 같은 기준(순수 ROAS)으로 공유합니다. 직접 조작해 보는 데모는 새 버전으로 바꾸는 중이라 잠시 내려 두었습니다. 화면 그림의 <b>숫자는 모두 임의 값</b>입니다.',
+      hook: '대행 기간 동안 <b>제공되는 퍼포먼스 데이터 대시보드</b>입니다. 매체마다 흩어진 리포트를 <b>원본과 대조해 한 화면</b>에 모으고, 매주 같은 기준(순수 ROAS)으로 공유합니다. 이 페이지의 데모는 실제 운영 화면의 사본이며, <b>숫자는 모두 임의 값</b>입니다.',
       facts: [
         /* 26 = 대시보드 매체 정의(dashboard-demo.html 의 NETWORKS keys) 채널 수 — 외부몰 16 · 자사몰 10 (2026-12-26 데모를 본판 공개 데모(12-23 판)로 바꾸며 다시 셈: 카카오선물하기 · 카카오톡스토어 추가. 11-03 부터 24 = 14 · 10) */
         { v: '26→1', u: '', k: '외부몰 16 · 자사몰 10개 채널을 한 화면으로' },
@@ -387,12 +384,12 @@ window.RESUME = {
         '<b>세팅비 별도</b> — 과거 데이터까지 가져와 원본과 맞추는 첫 세팅은 따로(매체 1개 · 6개월 30만 원부터)',
         '<b>종료 후에도</b> — 계약이 끝나면 마지막 진행일까지의 데이터를 파일로 드립니다',
       ],
-      demo: 'dashboard-demo.html?video&explore&r=1226',
+      demo: 'dashboard-demo.html?video&explore&r=1227',
       /* 대시보드 옆에 붙는 다른 데모 — (2026-09-26) 브리핑룸 · 재고 신호판은 뺐다 */
       demo2: [
       ],
       /* 축소판도 크게 보기(demo)와 같은 주소 — 주소가 다르면 같은 데모(약 1.4MB)를 두 번 받는다(본판 10-17 과 같음, 2026-12-26) */
-      tourSrc: 'dashboard-demo.html?video&explore&r=1226',
+      tourSrc: 'dashboard-demo.html?video&explore&r=1227',
       tour: { duration: 44, chapters: [
         [0, '대행 시 제공되는 퍼포먼스 데이터 대시보드 — 화면의 숫자는 모두 임의 값입니다'],
         [5.6, '운영 구조 모니터 — 채널별 브랜드 키워드 의존도 (히트맵 ↔ 금액 누적)'],
