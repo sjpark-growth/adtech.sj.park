@@ -23,7 +23,7 @@
 <meta name="twitter:image" content="https://sjpark-growth.github.io/adtech.sj.park/assets/og-card-freelance.png?v=1223">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1a2b'/%3E%3Cpath d='M7 22 L13 15 L18 18 L25 9' fill='none' stroke='%238b9bff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 색 · 글꼴 토큰은 한국어판과 같은 파일에서 가져온다 (외부 요청 없음) -->
-<link rel="stylesheet" href="assets/style.css?v=202612262119">
+<link rel="stylesheet" href="assets/style.css?v=202612262202">
 <style>
   /* 영문 요약은 한 장짜리라 한국어판 레이아웃을 쓰지 않는다 — 토큰만 빌려 쓰고 배치는 여기서 한다 */
   body { background: var(--paper); color: var(--ink); font-family: var(--f-sans); line-height: 1.6; margin: 0; }
@@ -105,6 +105,10 @@
   @media print {
     h2.en-h { margin-top: 16pt; margin-bottom: 10px; } .en-job { padding: 10px 0; } .en-tools p { margin-bottom: 6px; } .en-cta { margin-top: 12px; }
     #contact + .en-tools { break-inside: avoid; } .en-cta, .en-foot { break-before: avoid; }
+    /* 계약 조건 네 칸 — 종이에서는 카드 대신 한 줄 글로(카드 그대로면 6장이 된다) */
+    .en-terms { display: block; margin-top: 7px; } .en-terms li { border: 0; border-radius: 0; background: none; padding: 0; margin: 2px 0 0; font-size: 9pt; line-height: 1.4; }
+    .en-terms small { display: none; } .en-terms b { display: inline; margin: 0; font-size: inherit; } .en-terms b::after { content: ". "; }
+    .en-cta { margin-top: 10px; padding: 11px 16px; } .en-cta ol { columns: 2; column-gap: 24px; } .en-tools p { margin-bottom: 4px; } .en-job { padding: 8px 0; } .en-foot { margin-top: 9pt; padding-top: 7pt; }
   }
   /* 상단 바 — 한국어판과 같은 .mast · .iconbtn 스타일을 쓴다. 섹션 제목은 바 높이만큼 띄워 가리지 않게 */
   .en [id] { scroll-margin-top: 72px; }
@@ -239,6 +243,12 @@
     <li><b>Audit · consulting</b><span>Ad account audit with a prioritized fix list by channel, plus a playbook your in-house team can run.</span><em>Quote after a call</em></li>
   </ul>
   <p class="en-note">Ad spend is paid by the brand directly to each channel — I bill the management fee only. Ad accounts and data stay yours: I only need operating access and hand everything back with the change log when the contract ends. Growth work (coupon and promotion design, search exposure) can be added as an option.</p>
+  <ul class="en-weeks en-terms">
+    <li><small>TERM</small><b>3-month minimum</b>Applies to performance management. Ending it takes one month's notice.</li>
+    <li><small>FEE</small><b>Fixed monthly base</b>The management fee is a fixed monthly amount. If monthly ad spend goes over a set level, only a percentage of the excess is added. Ad spend goes up only after the brand agrees.</li>
+    <li><small>EXCLUSIVITY</small><b>No competing brands</b>I don't work with two brands competing in the same product category at the same time.</li>
+    <li><small>RESULTS</small><b>No guaranteed numbers</b>Results depend on product, price and market. We agree guardrails up front, like a ROAS floor and daily budget, and I show you how results compare with the period before I started, measured the same way.</li>
+  </ul>
 
   <h2 class="en-h" id="career">Career</h2>
 
@@ -360,6 +370,6 @@
   })();
 </script>
 <!-- (2026-11-29) 방문 흐름 분석 — 공개 주소에서만 GTM(GA4 · Clarity)을 받는다. 로컬 · 점검에서는 외부 요청 0. CLAUDE.md 8절 -->
-<script src="assets/track.js?v=202612262119"></script>
+<script src="assets/track.js?v=202612262202"></script>
 </body>
 </html>

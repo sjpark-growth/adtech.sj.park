@@ -293,7 +293,7 @@
       $$('i', dots).forEach((d, i) => d.classList.toggle('on', i === Math.min(all.length - 1, k)));
     }); }, { passive: true });
     // 처음 한 번 그리며 움직이고, 그 뒤로는 마우스를 올릴 때만 다시.
-    // (2026-11-26 본판 · 11-29 이 판, 본인 「장식 애니메이션은 한 번만 돌고 멈추게」 — 예전엔 보이는 동안 12초마다 다시 그렸다)
+    // (예전엔 보이는 동안 12초마다 다시 그렸다)
     setTimeout(() => { cards.forEach((c, i) => setTimeout(() => c._draw(true), i * 180)); rollNumbers(host); }, reduceMotion ? 0 : 500);
   }
   function animateBoard(svg, id) {
@@ -1332,7 +1332,7 @@
 
   /* ------------------------------------------------------------ 움직임 예산
      장식 애니메이션(숫자 반짝임 · 띠 쓸림 · 점 깜빡임 · 띠배너 흐름)은 (본판 2026-11-26 · 이 판 11-29 부터) 한 번만 돌고 쉰다
-     (본인 「장식 애니메이션은 한 번만 돌고 멈추게 — 최종적으로 자연스러운 관점으로」 · style.css 맨 끝 「장식 애니메이션은 한 번만」).
+     (style.css 맨 끝 「장식 애니메이션은 한 번만」).
        · 화면 밖에서는 시작 전 그대로 멈춰 두었다가 화면에 들어올 때 그 한 번을 보여 주고
        · 다른 탭을 보고 있으면 멈춘다.
      이름은 예전 그대로 LOOPERS — 이제 끝없이 도는 것은 없다. */
@@ -1388,7 +1388,7 @@
     const cur = () => root.getAttribute('data-theme') || 'system';
     const nameBtn = t => { const b = $('#themeBtn'); if (b) b.setAttribute('aria-label', `화면 테마 바꾸기 — 지금 ${names[t]}`); };   // 보이는 글자(지금 테마)를 이름에도
     label.textContent = names[cur()]; nameBtn(cur());
-    /* (본판 2026-11-28 f3df9d9 → 이 판 11-29, 본인 「다크 모드를 기본 화면으로 하고 밝기를 직접 조정」) 테마 단추 = 작은 창 — 테마(다크 · 라이트 · 자동) + 다크 바탕 밝기 4단계.
+    /* 테마 단추 = 작은 창 — 테마(다크 · 라이트 · 자동) + 다크 바탕 밝기 4단계.
        예전엔 누를 때마다 자동 → 라이트 → 다크로 돌았다. 단추를 더하지 않아 상단 바 · 장 넘김 GNB 배치는 그대로.
        저장 psj-theme = dark · light · system(없으면 다크 — 머리 스크립트), psj-dim = 0 · 2 · 3(1 기본은 지움) — 포트폴리오 본판과 같은 출처라 함께 쓴다.
        밝기는 html[data-dim](style.css 「다크 바탕 밝기 4단계」). 테마를 바꿀 때는 고른 칸에서 원이 퍼지고(fx.js themeSwap), 밝기는 바로.
@@ -1430,7 +1430,7 @@
       pop.style.top = Math.round(Math.min(Math.max(m, top), innerHeight - ph - m)) + 'px';
     };
     const openPop = () => { sync(); pop.hidden = false; tBtn.setAttribute('aria-expanded', 'true'); place(); const on = $('[data-t][aria-pressed="true"]', pop); (on || $('[data-t]', pop)).focus({ preventScroll: true }); };
-    const closePop = refocus => { if (pop.hidden) return; pop.hidden = true; tBtn.setAttribute('aria-expanded', 'false'); if (refocus) tBtn.focus({ preventScroll: true }); };
+    const closePop = refocus => { if (pop.hidden) return; pop.hidden = true; tBtn.setAttribute('aria-expanded', 'false'); if (refocus) tBtn.focus({ preventScroll: true }); setTimeout(hideBar, 0); };
     tBtn.addEventListener('click', () => { pop.hidden ? openPop() : closePop(); });
     pop.addEventListener('click', e => {
       const b = e.target.closest('[data-t]'); if (!b) return;
@@ -1480,7 +1480,7 @@
       return Promise.all(imgs.filter(i => !i.complete).map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })));
     };
     /* (2026-11-05) 저장되는 PDF 파일 이름 — 크롬은 문서 제목을 기본 파일 이름으로 쓴다. 「전체 PDF」 · 「요약 PDF」가 같은 이름(「박성준 · 프리랜서 퍼포먼스 마케터」)으로
-       저장돼 받는 쪽에서 구분이 안 되던 것 → 인쇄하는 동안만 「박성준_프리랜서_퍼포먼스마케터_전체(요약)_YYYYMM」으로 바꾸고 끝나면 되돌린다(Ctrl+P 도 beforeprint 로 같다 · 웹 이력서 본판과 같은 방식) */
+       저장돼 받는 쪽에서 구분이 안 되던 것 → 인쇄하는 동안만 「박성준_프리랜서_퍼포먼스마케터_전체(요약)_YYYYMM」으로 바꾸고 끝나면 되돌린다(Ctrl+P 도 beforeprint 로 같다) */
     let titleBefore = null;   // 장 넘김은 제목이 장마다 바뀌므로 인쇄 직전 제목을 적어 둔다
     const printTitle = () => {
       if (titleBefore == null) titleBefore = document.title;
@@ -1540,11 +1540,12 @@
       document.documentElement.style.setProperty('--mast-h', mast.offsetHeight + 'px');
     };
     setMastH(); addEventListener('resize', setMastH);
-    /* (2026-11-05) 상단 바 접기 · 오른쪽 목차 레일 — 웹 이력서 본판(10-31)과 같은 동작, 본인 요청 「웹 이력서처럼 페이지를 내리면 우측 이동 메뉴」
-       · 아래로 내리면 상단 바를 위로 접고, 위로 조금 올리면 다시 내린다. 접혀도 아래 진행 막대(2px)는 남는다
-       · PC(861px 이상 · 높이 501px 이상)는 첫 화면을 지나면 오른쪽 끝에 세로 목차(구간 점 · 지금 구간 이름)가 나온다(style.css .rail)
-       · 휴대폰 · 태블릿은 오른쪽에 둘 자리가 없어 레일 대신 접히는 상단 바(위로 살짝 올리면 메뉴가 다시 나온다)
-       · 첫 화면 근처 · 상단 바에 키보드 초점이 있을 때는 접지 않는다 */
+    /* 상단 바 · 오른쪽 목차 레일
+       · PC(861px 이상 · 높이 501px 이상)는 내려도 상단 바가 그대로 있다. 첫 화면을 지나면 바 오른쪽 아래에 접기 탭(.mast-fold)이 나오고,
+         누르면 접기 · 펴기(고른 상태는 localStorage psj-fl-mast-fold — 새로 열어도 유지). 첫 화면으로 올라오면 접어 두었어도 펼쳐 보인다
+       · 휴대폰 · 태블릿은 아래로 내리면 상단 바를 위로 접고, 위로 조금 올리면 다시 내린다. 접혀도 아래 진행 막대(2px)는 남는다
+       · PC 는 첫 화면을 지나면 오른쪽 끝에 세로 목차(구간 점 · 지금 구간 이름)도 나온다(style.css .rail)
+       · 상단 바에 키보드 초점이 있을 때는 접지 않는다 */
     const hideMQ = matchMedia('(max-width: 860px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     const railMQ = matchMedia('(min-width: 861px) and (min-height: 501px)');
     const th = () => innerHeight * (railMQ.matches ? 0.8 : 0.6);   // 이보다 위(첫 화면)에서는 접지 않고 레일도 숨긴다
@@ -1552,10 +1553,22 @@
       links.map(a => `<a href="${a.getAttribute('href')}"><span class="rl">${a.textContent.trim()}</span><i aria-hidden="true"></i></a>`).join(''));
     document.body.appendChild(rail);
     const rlinks = $$('a', rail);
-    // 구간으로 갈 때 — 아래로 가면 상단 바가 접히므로 그 높이를 빼지 않는다(빼면 구간 위에 빈 띠가 남는다). 위로 가면 바가 다시 내려오므로 뺀다
+    let mastFold = false;
+    try { mastFold = localStorage.getItem('psj-fl-mast-fold') === '1'; } catch (err) {}
+    const foldBtn = el('button', { class: 'mast-fold', type: 'button', 'data-fold': 'mast' }, '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>');
+    mast.appendChild(foldBtn);
+    const paintFold = () => {
+      const t = mastFold ? '상단 메뉴 펴기' : '상단 메뉴 접기';
+      foldBtn.setAttribute('aria-expanded', String(!mastFold)); foldBtn.setAttribute('aria-label', t); foldBtn.title = t;
+      foldBtn.lastChild.textContent = mastFold ? '메뉴' : '접기';
+    };
+    paintFold();
+    // 구간으로 갈 때 — 도착했을 때 상단 바가 접혀 있으면 그 높이를 빼지 않는다(빼면 구간 위에 빈 띠가 남는다).
+    // PC = 접어 두었을 때만, 휴대폰 · 태블릿 = 아래로 갈 때(위로 가면 바가 다시 내려온다)
     const goY = t => {
       const raw = t.getBoundingClientRect().top + scrollY - 8;
-      const hides = (hideMQ.matches || railMQ.matches) && raw > scrollY && raw >= th();
+      const f = document.activeElement, open = mast.contains(f) && kb(f);   // 키보드로 메뉴에 있으면 접어 두었어도 바가 펼쳐져 있다
+      const hides = raw >= th() && (railMQ.matches ? mastFold && !open : hideMQ.matches && raw > scrollY);
       return Math.max(0, hides ? raw : raw - mast.offsetHeight);
     };
     links.concat(rlinks).forEach(a => a.addEventListener('click', e => {
@@ -1579,7 +1592,7 @@
       links.forEach((a, i) => a.setAttribute('aria-current', String(i === c)));
       rlinks.forEach((a, i) => { a.setAttribute('aria-current', String(i === c)); a.classList.toggle('past', i < c); });
       rail.style.setProperty('--rp', c > 0 ? (c / (rlinks.length - 1)).toFixed(3) : 0);
-      // 휴대폰 메뉴는 옆으로 넘치므로, 지금 구간의 탭이 메뉴 가운데에 보이게 밀어 준다(2026-10-26 · 웹 이력서 본판과 같음 · PC 는 넘치지 않아 그대로)
+      // 휴대폰 메뉴는 옆으로 넘치므로, 지금 구간의 탭이 메뉴 가운데에 보이게 밀어 준다(PC 는 넘치지 않아 그대로)
       if (c !== lastC) {
         lastC = c;
         // 레일 — 구간이 바뀌면 그 이름을 1.6초 보여 준다(평소엔 점만, 마우스를 올리면 전체 이름)
@@ -1594,22 +1607,29 @@
     let lastY = scrollY, acc = 0;
     const hideBar = () => {
       const yy = scrollY, dy = yy - lastY; lastY = yy;
-      const past = yy >= th(), f = document.activeElement;
+      const past = yy >= th(), f = document.activeElement, kbIn = mast.contains(f) && kb(f);
       root.classList.toggle('rail-on', railMQ.matches && past);
       root.classList.toggle('past-hero', past);   // 「맨 위로」 버튼(wireTop)도 이 기준으로 나온다
-      if (!(hideMQ.matches || railMQ.matches) || !past || (mast.contains(f) && kb(f))) { root.classList.remove('mast-off'); acc = 0; return; }
+      root.classList.toggle('mast-fold-on', railMQ.matches && past);   // 접기 탭은 첫 화면을 지나서만
+      if (railMQ.matches) { root.classList.toggle('mast-off', mastFold && past && pop.hidden && !(kbIn && f !== foldBtn)); acc = 0; return; }   // 테마 창이 열려 있는 동안에는 접지 않는다
+      if (!hideMQ.matches || !past || kbIn) { root.classList.remove('mast-off'); acc = 0; return; }
       acc = (dy > 0) === (acc > 0) ? acc + dy : dy;   // 방향이 바뀌면 처음부터 센다 — 손가락 떨림(몇 px)으로 깜빡이지 않게
       if (acc > 24) root.classList.add('mast-off'); else if (acc < -24) root.classList.remove('mast-off');
     };
     addEventListener('scroll', hideBar, { passive: true }); addEventListener('resize', hideBar); hideBar();
-    mast.addEventListener('focusin', e => { if (kb(e.target)) root.classList.remove('mast-off'); });
+    mast.addEventListener('focusin', hideBar); mast.addEventListener('focusout', () => setTimeout(hideBar, 0));
+    foldBtn.addEventListener('click', () => {
+      mastFold = !mastFold;
+      try { localStorage.setItem('psj-fl-mast-fold', mastFold ? '1' : '0'); } catch (err) {}
+      paintFold(); hideBar();
+    });
     // 휴대폰 메뉴 줄 양 끝 흐림 — 왼쪽으로 넘겼으면 왼쪽 끝도, 끝까지 넘겼으면 오른쪽은 흐리지 않는다(style.css .nav-l · .nav-end, 2026-10-26)
     const nav = $('.mast nav');
     const edge = () => { const max = nav.scrollWidth - nav.clientWidth; nav.classList.toggle('nav-l', nav.scrollLeft > 4); nav.classList.toggle('nav-end', nav.scrollLeft >= max - 4); };
     nav.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge); edge();
   }
 
-  /* ------------------------------------------------------------ 카드 머리 줄 구분점 (2026-10-26 · 웹 이력서 본판과 같음)
+  /* ------------------------------------------------------------ 카드 머리 줄 구분점
      좁은 화면에서 proj-meta 가 꺾이면 줄 끝이나 줄 머리에 「·」 만 남던 것 — 그 점만 숨긴다.
      창 폭 · 글꼴이 바뀌면 다시 보고, 인쇄할 때는 모두 되살린다(인쇄 폭은 화면과 달라서) */
   function tidyMeta() {
@@ -1647,9 +1667,9 @@
     }
   }
 
-  /* ------------------------------------------------------------ 맨 위로 (2026-11-05, 본인 요청 「우측 하단에 작고 톤앤매너 맞게 · 모바일 최적화도」)
+  /* ------------------------------------------------------------ 맨 위로 (2026-11-05)
      첫 화면을 지나면(wireChrome 의 past-hero) 오른쪽 아래에 작은 원 버튼. 연락 버튼이 떠 있으면 그 위로 비켜 앉는다.
-     휴대폰(상단 바가 접히는 폭)은 읽는 동안 본문을 가리지 않게 — 아래로 내리는 중엔 숨고, 위로 올려 상단 바가 다시 내려올 때 · 페이지 끝(at-end)에서 나온다(웹 이력서 본판과 같은 동작).
+     휴대폰(상단 바가 접히는 폭)은 읽는 동안 본문을 가리지 않게 — 아래로 내리는 중엔 숨고, 위로 올려 상단 바가 다시 내려올 때 · 페이지 끝(at-end)에서 나온다.
      둘레 링 = 읽은 만큼(상단 바 진행 막대와 같은 --p). 인쇄에서는 숨긴다 */
   function wireTop() {
     const b = el('button', { class: 'totop', type: 'button', 'aria-label': '맨 위로', title: '맨 위로' },

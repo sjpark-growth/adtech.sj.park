@@ -55,7 +55,7 @@
     --paper:      #0a1019;
     --surface:    #111a26;
     --sunk:       #172232;
-    --ink:        #eff3f9;   /* (본판 11-28 · 이 판 11-29 「다크 글자 좀만 밝게」) #e9eef6 → */
+    --ink:        #eff3f9;   /* 예전 #e9eef6 */
     --ink-2:      #c3ccd9;   /* #aab6c7 → (본문 대비 7.8 → 9.9) */
     --ink-3:      #707f94;
     --rule:       #1f2b3c;
@@ -85,7 +85,7 @@
   --paper:      #0a1019;
   --surface:    #111a26;
   --sunk:       #172232;
-  --ink:        #eff3f9;   /* (본판 11-28 · 이 판 11-29 「다크 글자 좀만 밝게」) #e9eef6 → */
+  --ink:        #eff3f9;   /* 예전 #e9eef6 */
   --ink-2:      #c3ccd9;   /* #aab6c7 → (본문 대비 7.8 → 9.9) */
   --ink-3:      #707f94;
   --rule:       #1f2b3c;
@@ -1762,7 +1762,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 .sub-h { font-size: clamp(21px, 1.9vw, 25px); letter-spacing: -0.04em; }
 @media print { .sub-h { font-size: 15pt; } }
 
-/* ===== (2026-09-26) 소제목 전반 한 단계 더 — 본인 요청(「전반적으로 소제목들 크기 조금씩 더」). 큰 제목(h2)은 그대로, 그 아래 제목만 ≈+10% ===== */
+/* ===== (2026-09-26) 소제목 전반 한 단계 더 — 큰 제목(h2)은 그대로, 그 아래 제목만 ≈+10% ===== */
 .belief h3                       { font-size: clamp(21px, 1.9vw, 26px); }
 .proj h3                         { font-size: clamp(20px, 1.9vw, 25px); }
 .gcard h3                        { font-size: clamp(21px, 1.9vw, 26px); }
@@ -1789,7 +1789,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 @media (max-width: 600px) { .summary .sum-l > #sum-h { font-size: 26px; } .job-side .co { font-size: 21px; } }
 @media print { .belief h3, .proj h3, .gcard h3, .svc h3, .plan h3 { font-size: 15pt; } .proc h3, .onboard h4, .pillar h3, .svcfit h3 { font-size: 13.5pt; } .sub-h { font-size: 16pt; } }
 
-/* (2026-09-26) 서비스 카드 매체 이름을 크게 — 광고주가 맡길 매체를 여기서 고르므로 카드에서 가장 먼저 보이게(본인 요청 「크기 많이」) */
+/* (2026-09-26) 서비스 카드 매체 이름을 크게 — 카드에서 가장 먼저 보이게 */
 .svc header { gap: 14px; }
 .svc h3 { font-size: clamp(27px, 2.5vw, 33px); line-height: 1.15; letter-spacing: -0.045em; }
 .svc header .emo { font-size: clamp(30px, 2.6vw, 36px); }
@@ -1803,7 +1803,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 .svc-mini .mv b { font-size: 20px; }
 @media (max-width: 600px) { .svc-mini .mk b { font-size: 19px; } .svc-mini .emo { font-size: 24px; } }
 @media print { .svc-mini .mk b { font-size: 13pt; } }
-/* (2026-09-26) 이모지(특수문자)는 원래 크기로 두고 글자만 키운다 — 본인 요청 */
+/* (2026-09-26) 이모지(특수문자)는 원래 크기로 두고 글자만 키운다 */
 .svc header .emo { font-size: 22px; }
 .svc-mini .emo { font-size: 18px; }
 .svc-mini .mk b { font-size: clamp(20px, 1.85vw, 24px); }
@@ -1833,7 +1833,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
   .svc-mini .mk b { white-space: normal; }
 }
 
-/* ===== (2026-09-26) 「너무 커졌다 — 조금만 줄여 줘」 — 최근 키운 서비스 · 진행 방식 구간 제목을 한 단계(≈15%) 되돌린다 ===== */
+/* ===== (2026-09-26) 최근 키운 서비스 · 진행 방식 구간 제목을 한 단계(≈15%) 되돌린다 ===== */
 .svc h3                  { font-size: clamp(23px, 2.1vw, 28px); }
 .svc-mini .mk b          { font-size: clamp(20px, 1.8vw, 23px); }
 .svc-tier b              { font-size: clamp(15px, 1.3vw, 17px); }
@@ -1846,7 +1846,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
   .svc h3 { font-size: 21px; } .svc-mini .mk b { font-size: 19px; } .svcfit h3 { font-size: 19px; } .svc-tier b { font-size: 15px; }
 }
 @media print { .svc h3 { font-size: 16pt; } .svc-mini .mk b, .svcfit h3 { font-size: 13pt; } }
-/* (2026-09-26) 한 줄 칸 이름 23 → 20px, 구분 머리(ALSO · SEO+ · PERFORMANCE) 17 → 15px — 1280 화면 기준, 본인 지정 */
+/* (2026-09-26) 한 줄 칸 이름 23 → 20px, 구분 머리(ALSO · SEO+ · PERFORMANCE) 17 → 15px — 1280 화면 기준 */
 .svc-mini .mk b { font-size: clamp(18px, 1.6vw, 20px); }
 .svc-tier b     { font-size: clamp(13.5px, 1.17vw, 15px); }
 @media (max-width: 600px) { .svc-mini .mk b { font-size: 18px; } .svc-tier b { font-size: 14px; } }
@@ -2108,7 +2108,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 .contact-row .cta.big .cta-l b { font-size: clamp(15px, calc(100cqi / 11), 19px); white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* =========================================================================
-   (2026-10-26) 시각 다듬기 — 휴대폰에서 들쭉날쭉하던 곳 정리(웹 이력서 본판과 같음). PC 배치 · 인쇄는 그대로
+   (2026-10-26) 시각 다듬기 — 휴대폰에서 들쭉날쭉하던 곳 정리. PC 배치 · 인쇄는 그대로
    ========================================================================= */
 /* 절 머리표 「CAREER · 8년 10개월」 — inline-flex 라 안쪽 자동 기간 앞 띄어쓰기가 사라져 「·8년」으로 붙던 것 */
 .sec-h .tag > [data-auto]::before { content: " "; white-space: pre; }
@@ -2188,14 +2188,32 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 }
 
 /* =========================================================================
-   (2026-11-05) 상단 바 접기 · 오른쪽 목차 레일 · 맨 위로 — 본인 요청 「웹 이력서처럼 페이지를 내리면 우측 이동 메뉴」 「맨 위로 버튼은 우측 하단에 작고 톤앤매너 맞게」
-   레일 · 바 접기는 웹 이력서 본판(2026-10-31)과 같은 규칙(app.js wireChrome 이 .rail 을 만들고 <html> 에 .rail-on · .mast-off · .past-hero 를 단다)
+   (2026-11-05) 상단 바 접기 · 오른쪽 목차 레일 · 맨 위로
+   레일 · 바 접기는 app.js wireChrome 이 맡는다(.rail 을 만들고 <html> 에 .rail-on · .mast-off · .past-hero 를 단다)
    ========================================================================= */
-/* 상단 바 접기 — 첫 화면을 지나 아래로 내릴 때만. 접혀도 맨 아래 진행 막대(.mast::after 2px)는 화면 맨 위에 남는다 */
+/* 상단 바 접기 — PC 는 접기 탭(.mast-fold)을 눌렀을 때만, 휴대폰 · 태블릿은 첫 화면을 지나 아래로 내릴 때. 접혀도 맨 아래 진행 막대(.mast::after 2px)는 화면 맨 위에 남는다 */
 @media screen {
   .mast { transition: transform .25s ease; }
   .mast-off .mast { transform: translateY(calc(-100% + 2px)); }
 }
+/* 접기 탭 — 상단 바 오른쪽 아래에 걸린다. 접힌 동안에는 화면 맨 위 진행 막대 아래에 남는다. 장 넘김 · 인쇄에는 없음 */
+.mast-fold { display: none; }
+@media screen {
+  html.mast-fold-on:not(.tabmode) .mast-fold {
+    display: inline-flex; align-items: center; gap: 4px;
+    position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: -26px; height: 26px; padding: 0 10px 1px 8px;
+    border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 10px 10px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent); color: var(--ink-2);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+    font: 600 11.5px/1 var(--f-sans); letter-spacing: -0.01em; cursor: pointer;
+  }
+  .mast-fold svg { width: 13px; height: 13px; transition: transform .25s ease; }
+  html.mast-off .mast-fold svg { transform: rotate(180deg); }
+  .mast-fold:hover { color: var(--ink); }
+  .mast-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .mast-fold svg { transition: none; } }
+@media print { .mast-fold { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .mast { transition: none; } }
 
 /* 오른쪽 목차 레일 — PC(861px 이상 · 높이 501px 이상)에서 첫 화면을 지나면 나온다.
@@ -2293,14 +2311,14 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
   body:not(.print-short) .printnote .pn-s { display: none; }
 }
 
-/* ===== (2026-11-28) 포트폴리오 본판의 마우스 오버 효과 · 디자인 점검 손질을 프리랜서판에도 — 본인 「포트폴리오 내에 마우스 오버 효과나 페이지네이션 등 업데이트 된 내용들 비슷하게 적용」 =====
+/* ===== (2026-11-28) 포트폴리오 본판의 마우스 오버 효과 · 디자인 점검 손질을 프리랜서판에도 =====
    아래 세 블록(FX · 디자인 점검 손질 · 맞춤 화살표)은 본판 assets/style.css origin/main fea3d56 맨 끝에서 그대로 옮겼다(서비스 · 문의 단추 두 칸만 더함). 그리는 곳 assets/fx.js · CLAUDE.md 5-3 */
-/* ===== (2026-11-23) FX — 모션 · 시각 효과 (본인 「웹디자인 스킬 · 툴 보강 — 모션 그래픽 · 삐까뻔쩍한 것들로 퀄리티를 확」) =====
+/* ===== (2026-11-23) FX — 모션 · 시각 효과 =====
    그리는 곳 assets/fx.js · 규칙 CLAUDE.md 5-8 · .claude/skills/web-motion/SKILL.md · 점검 .claude/skills/web-motion/scripts/fx-audit.js
    모두 html.fx-on 아래에서만 — 스크립트가 꺼지거나 ?fx=0 이면 예전 화면 그대로. 배치를 바꾸지 않는다(transform · opacity · 덧그림만).
    색 토큰 --fx-a1~3 은 첫 화면 빛(라이트는 밝은 파스텔 — 바탕보다 어두워지지 않아 글자 대비가 거의 그대로, 다크는 낮은 투명도),
    --fx-a-max = 빛 최대 투명도 · --fx-a-text = 소개 글자 자리에서 곱하는 값(대비 4.5:1 — fx-audit 대비 점검으로 정한 값).
-   (같은 날 둘째 — 설치한 디자인 기준 web-design-guidelines · Taste 에 맞춰) 보라 · 라벤더를 뺐다(강조색 코발트 · 하늘 · 청록만 — 「보라 그라데이션」은 AI 기본값의 대표 표시),
+   강조색은 코발트 · 하늘 · 청록만(보라 · 라벤더는 쓰지 않는다),
    끝없이 도는 장식은 없앴다: 테두리 빛 · 그라데이션 글자는 화면에 들어올 때 한 번(5초 미만) · 마우스를 올리면 다시, 첫 화면 빛은 5초 안에 잦아들어 멈춤(WCAG 2.2.2). */
 @property --fx-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 :root {
@@ -2352,7 +2370,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
     opacity: 0; transition: opacity .45s;
   }
   .fx-stage.fx-lit .fx-grid::after { opacity: 1; }
-  /* 화면 전체 마우스 빛(spot — fx.js spot, 2026-11-28 본인 「마우스 오버 효과가 첫 화면 외에도 화면 전체적으로」) — 첫 화면 점 격자 · 빛을 페이지 전체로.
+  /* 화면 전체 마우스 빛(spot — fx.js spot) — 첫 화면 점 격자 · 빛을 페이지 전체로.
      늘 바탕 위 · 내용 아래: ① 페이지 층(body 첫 자식 fixed · z-index −1 — body 가 isolation 으로 쌓임 맥락) ② 바탕색이 있는 절 안 층(.fx-spot-stage —
      절 = position relative · isolation, 층 = absolute inset 0 · 넘침 자름 · z-index −1, 스크롤판만). 위치는 fx.js 가 translate 로만(바깥 원 = 마우스 자리,
      안쪽 점 무늬 = 화면 22px 격자에 고정 — ①② 가 경계에서 이어짐). 마스크 · 빛은 층과 함께 움직여 다시 그리지 않는다. 켜고 끄기는 html.fx-spot-lit(첫 화면 · iframe · 창 밖에서 꺼짐).
@@ -2440,10 +2458,10 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 .grow-row:focus-visible .g-hl { opacity: .7 !important; }
 .grow-row.go:focus-visible .g-lab { fill: var(--accent-ink); text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
 
-/* ===== (2026-11-28) 맞춤 화살표 — 본인 「커서 파란 점 너무 별로 — 다른 괜찮은 커서」 → 미리보기 넷 중 「맞춤 화살표로」 =====
+/* ===== (2026-11-28) 맞춤 화살표 =====
    마우스 커서 = 화살표 모양 그대로, 사이트 글자색(라이트 먹색 #0c1a2b + 흰 테두리 · 다크 #e9eef6 + 바탕색 테두리)으로 그린 커서 그림 하나.
    브라우저가 직접 그리므로 늦게 따라오거나 메인 스레드가 바쁠 때(데모 3MB 읽기 · 장으로 보기 전환) 멈추는 일이 없고 스크립트도 없다(fx.js cursor 는 html.fx-cur 만 붙임).
-   (2026-11-26 본인 「손 모양으로 바뀌는 게 너무 별로」) 링크 · 단추 · 카드 · 차트 · 장 넘김 끌기(grab)도 이 화살표 — 누를 수 있는 곳은 각자 hover 모양이 알려 준다. 글 입력 칸만 I자.
+   링크 · 단추 · 카드 · 차트 · 장 넘김 끌기(grab)도 이 화살표 — 누를 수 있는 곳은 각자 hover 모양이 알려 준다. 글 입력 칸만 I자.
    1x · 2x 그림(image-set — 125~200% 배율 화면에서 흐리지 않게, 지원 안 하면 앞 줄 1x), 끝점(5, 3)이 클릭 자리. 효과 끔(?fx=0) · 손가락 기기는 브라우저 기본.
    데모 창(iframe) 안 · 스크롤 막대는 브라우저 기본 화살표. 예전(11-23 ~ 11-28) 따라오는 고리 · 점 표시는 걷어냈다(scale 이 위치까지 곱해 튐 · 커서와 둘이 겹침 · 바쁠 때 멈춤) */
 @media (hover: hover) and (pointer: fine) {
@@ -2468,7 +2486,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 /* 장 → 스크롤로 돌아왔을 때 카드 머리가 상단 바 아래에 가리지 않게 */
 .proj[id] { scroll-margin-top: calc(var(--mast-h, 64px) + 8px); }
 
-/* ===== (2026-11-26 본판 f36e200 → 2026-11-29 프리랜서판에 옮김, 본인 「개선사항 모두 적용해줘」) 장식 애니메이션은 한 번만 =====
+/* ===== (2026-11-26 본판 f36e200 → 2026-11-29 프리랜서판에 옮김) 장식 애니메이션은 한 번만 =====
    끝없이 돌던 장식(띠배너 흐름 · 숫자 빛 지나감 ✦ · 「문의」 메뉴 맥박 · 재직 중 쓸림 · 점 깜빡임 · 경력 막대 · 그로스 그림 쓸림 · 차트 끝점 물결)을
    한 번만 보여 주고 쉰 모양(처음 모양)으로 둔다 — WCAG 2.2.2(5초 넘게 저절로 움직이는 것에 멈춤 수단). 화면 밖에서는 시작 전 그대로 멈춰 있다가
    화면에 들어올 때 그 한 번이 돈다(app.js wireAnimBudget · LOOPERS). 칸에 마우스를 올리면 한 번 더(app.js wireReplay).
@@ -2505,7 +2523,7 @@ a.sc-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--su
 main:focus { outline: none; }
 @media print { .skip { display: none !important; } }
 
-/* ===== (본판 2026-11-28 f3df9d9 → 이 판 11-29) 다크 바탕 밝기 4단계 — 본인 「다크 모드를 기본 화면으로 하고 밝기를 직접 조정」 =====
+/* ===== (본판 2026-11-28 f3df9d9 → 이 판 11-29) 다크 바탕 밝기 4단계 =====
    html[data-dim] 0 어둡게 · (1 기본 = 속성 없음, 위 다크 토큰 그대로) · 2 밝게 · 3 더 밝게 — 바탕 · 칸 · 선 · 차트 격자만 바꾸고 글자색은 그대로.
    고르는 곳: 테마 단추를 누르면 여는 창(app.js wireChrome · 아래 .theme-pop), 저장 localStorage psj-dim(머리 스크립트 index · en 이 첫 그리기 전에 찍음 —
    포트폴리오 본판과 같은 출처라 저장값을 함께 쓴다). 라이트 · 인쇄에는 안 먹는다(다크 선택자 안에서만 · 인쇄는 인쇄용 색) */
