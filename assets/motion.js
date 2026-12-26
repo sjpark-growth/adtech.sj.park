@@ -177,7 +177,7 @@
   /* 4 · 쿠팡 1P */
   SCENES.cp1 = {
     duration: 13, poster: 11.6,
-    chapters: [[0, '쿠팡 1P 로켓 월별 ROAS — 25년 12월부터 11개월 연속 운영 전 최고치(1,635%) 상회'], [7, '26년 7–8월, 전년 같은 달보다 광고비는 줄이고 전환매출은 늘림'], [10, '브랜드 키워드 비중은 낮추고, 전환율은 두 배로']],
+    chapters: [[0, '쿠팡 1P 로켓 월별 ROAS — 25년 12월부터 12개월 연속 운영 전 최고치(1,635%) 상회'], [7, '26년 7–8월, 전년 같은 달보다 광고비는 줄이고 전환매출은 늘림'], [10, '브랜드 키워드 비중은 낮추고, 전환율은 두 배로']],
     draw(g, t) {
       const A = 1 - seg(t, 6.6, 7.2);
       g.kicker(t < 7 ? 'COUPANG 1P · ROAS 월별 (순수 ROAS)' : t < 10 ? 'YoY · 26.7–8 vs 25.7–8' : 'QUALITY');
@@ -215,7 +215,7 @@
       });
       g.alpha(E.out(seg(t, 10, 10.5)), () => {
         const p = E.inOut(seg(t, 10.3, 12));
-        [['브랜드 키워드 비중', 19.5, 7.5, '%', 1, C.c1p, '운영 전 6개월 → 26.10'], ['전환율 CVR', 9.0, 17.7, '%', 1, C.good, '25.7 → 26.7 · 운영 보고서']].forEach(([lb, a, b, u, d, col, s], k) => {
+        [['브랜드 키워드 비중', 19.5, 9.7, '%', 1, C.c1p, '운영 전 6개월 → 26.11'], ['전환율 CVR', 9.0, 17.7, '%', 1, C.good, '25.7 → 26.7 · 운영 보고서']].forEach(([lb, a, b, u, d, col, s], k) => {
           const cx = 380 + k * 520, cy = 330, r = 130;
           const cur = lerp(a, b, p);
           g.arc(cx, cy, r, -Math.PI / 2, Math.PI * 1.5, { color: 'rgba(255,255,255,.07)', w: 22 });
@@ -293,21 +293,21 @@
   /* 6 · 네이버 */
   SCENES.naver = {
     duration: 13, poster: 11.8,
-    chapters: [[0, '파워링크·쇼핑검색에 몰려 있던 브랜드 키워드를 걷어냄'], [4.8, '지면별 효율을 평탄화한 뒤 쇼핑검색 예산 비중 40% → 70%'], [8.8, 'GFA ROAS 304% → 629% (+325%p) · 상반기 광고비 +56.9%에 전환매출 +64.9%']],
+    chapters: [[0, '파워링크·쇼핑검색에 몰려 있던 브랜드 키워드를 걷어냄'], [4.8, '지면별 효율을 평탄화한 뒤 쇼핑검색 예산 비중 40% → 70%'], [8.8, 'GFA ROAS 304% → 594% (+290%p) · 상반기 광고비 +56.9%에 전환매출 +64.9%']],
     draw(g, t) {
       g.kicker(t < 4.8 ? 'NAVER · 브랜드 키워드 비중' : t < 8.8 ? 'BUDGET MIX · 운영 보고서' : 'RESULT');
       g.alpha(1 - seg(t, 4.4, 4.9), () => {
-        [['쇼핑검색', 53.9, 34.3], ['파워링크', 67.2, 30.5]].forEach(([lb, a, b], k) => {
+        [['쇼핑검색', 53.9, 26.9], ['파워링크', 67.2, 11.3]].forEach(([lb, a, b], k) => {
           const y = 190 + k * 170, p = E.inOut(seg(t, 0.6 + k * .4, 3.2 + k * .4)), cur = lerp(a, b, p);
           g.text(lb, 140, y - 20, { size: 24, weight: 700 });
           g.box(140, y, 800, 70, { fill: 'rgba(255,255,255,.05)', r: 10 });
           g.box(140, y, 800 * cur / 100, 70, { fill: 'rgba(239,107,107,.75)', r: 10 });
           g.box(140 + 800 * cur / 100 + 4, y, 800 - 800 * cur / 100 - 4, 70, { fill: 'rgba(34,185,133,.35)', r: 10 });
-          g.text(`브랜드 ${fmt(cur, 1)}%`, 160, y + 45, { size: 22, weight: 700 });
+          g.text(`${cur < 22 ? '' : '브랜드 '}${fmt(cur, 1)}%`, 160, y + 45, { size: 22, weight: 700 });
           g.text('일반·경쟁 키워드', 925, y + 45, { size: 18, color: C.ink, align: 'right', weight: 600 });
           g.text(`${fmt(a, 1)}% → ${fmt(b, 1)}%`, 1180, y + 46, { size: 26, weight: 600, font: 'num', align: 'right', alpha: seg(t, 2.6 + k * .4, 3.2 + k * .4) });
         });
-        g.text('운영 전 6개월 평균 → 26년 10월 · 광고비 기준', 140, 540, { size: 16, color: C.ink3 });
+        g.text('운영 전 6개월 평균 → 26년 11월 · 광고비 기준', 140, 540, { size: 16, color: C.ink3 });
       });
       g.alpha(E.out(seg(t, 4.8, 5.3)) * (1 - seg(t, 8.4, 8.9)), () => {
         const p = E.inOut(seg(t, 5.4, 7.4)); const share = lerp(0.4, 0.7, p);
@@ -324,7 +324,7 @@
       g.alpha(E.out(seg(t, 8.8, 9.3)), () => {
         const p = E.inOut(seg(t, 9.1, 10.8));
         const base = 520, maxH = 320;
-        [['운영 전 6개월', 304, C.before], ['26.8–10', lerp(304, 629, p), C.cnv]].forEach(([lb, v, col], k) => {
+        [['운영 전 6개월', 304, C.before], ['26.9–11', lerp(304, 594, p), C.cnv]].forEach(([lb, v, col], k) => {
           const x = 170 + k * 220, h = maxH * v / 650;
           g.box(x, base - h, 150, h, { fill: col, r: 8 });
           g.text(fmt(v) + '%', x + 75, base - h - 16, { size: 34, weight: 600, font: 'num', align: 'center' });

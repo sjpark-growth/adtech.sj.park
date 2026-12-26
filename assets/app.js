@@ -13,7 +13,7 @@
   const nf = (v, d = 0) => v == null ? '–' : v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const tenureIdx = S.months.indexOf(S.tenureStart);
   const lastIdx = S.months.length - 1;
-  const LAST = mLabel(S.months[lastIdx]);   // 차트 끝 달 라벨(「26.10」) — 기준 달이 바뀌어도 손으로 고치지 않게 (2026-11-21)
+  const LAST = mLabel(S.months[lastIdx]);   // 차트 끝 달 라벨(「26.11」) — 기준 달이 바뀌어도 손으로 고치지 않게 (2026-11-21)
   const N = S.months.length;
 
   /* 휴대폰처럼 손가락으로 누르는 기기 — 전화 버튼 동작을 가른다 */
@@ -444,12 +444,12 @@
       const a1 = p1[tenureIdx], z1 = p1[lastIdx];
       s('circle', { cx: a1[0], cy: a1[1], r: 3.5, style: 'fill:var(--surface);stroke:var(--ink);stroke-width:2' }, svg);
       s('circle', { cx: z1[0], cy: z1[1], r: 4, style: 'fill:var(--ink);stroke:var(--surface);stroke-width:2' }, svg);
-      txt(svg, a1[0] + 5, a1[1] - 5, `1P ${nf(S.mix.cp1[tenureIdx], 0)}%`, 'dlab', 'start', 'font-size:11px');
-      txt(svg, z1[0] - 3, z1[1] + 14, `${nf(S.mix.cp1[lastIdx], 0)}%`, 'dlab', 'end', 'font-size:11px');
+      txt(svg, a1[0] + 5, a1[1] - 5, `1P ${nf(S.mix.cp1[tenureIdx], 1)}%`, 'dlab', 'start', 'font-size:11px');
+      txt(svg, z1[0] - 3, Math.max(z1[1], p1[lastIdx - 1][1]) + 14, `${nf(S.mix.cp1[lastIdx], 1)}%`, 'dlab', 'end', 'font-size:11px');
       // 최신 달 윙·네이버 비중 — 각 칸의 가운데 높이, 마지막 막대 바로 왼쪽
       const lx = m.l + lastIdx * step - 1;
       [['윙', 'cp3', S.mix.cp1[lastIdx]], ['네이버', 'naver', S.mix.cp1[lastIdx] + S.mix.cp3[lastIdx]]].forEach(([n, k, base]) => {
-        const v = S.mix[k][lastIdx]; txt(svg, lx, Y(base + v / 2) + 4, `${n} ${nf(v, 0)}%`, 'dlab', 'end', 'font-size:11px');
+        const v = S.mix[k][lastIdx]; txt(svg, lx, Y(base + v / 2) + 4, `${n} ${nf(v, 1)}%`, 'dlab', 'end', 'font-size:11px');
       });
       const tx = m.l + step * tenureIdx; s('line', { x1: tx, x2: tx, y1: 0, y2: H - m.b, style: 'stroke:var(--accent);stroke-width:1.5' }, svg);
       txt(svg, 0, H - 3, '25.1', 'tick'); txt(svg, tx, H - 3, '운영', 'tick strong', 'middle', 'fill:var(--accent-ink)'); txt(svg, W, H - 3, LAST, 'tick', 'end');
@@ -494,8 +494,8 @@
       s('line', { x1: 4, x2: X(h0) - step / 2, y1: hy, y2: hy, style: 'stroke:var(--good);stroke-width:1;stroke-dasharray:2 3;opacity:.6' }, svg);
       s('line', { x1: X(h0) - step / 2, x2: X(h1) + step / 2, y1: hy, y2: hy, style: 'stroke:var(--good);stroke-width:2.2;stroke-dasharray:4 3' }, svg);
       txt(svg, 4, hy - 5, `26 상반기 평균 ${nf(S.periods.H1.roas.total, 0)}%`, 'tick strong', 'start', 'fill:var(--good);font-size:10.5px');
-      // 끝이 오르막이면(앞 달 → 끝 달 선이 점 아래 라벨을 지나감 — 26.10 1,195%) 점 위로 (2026-11-21)
-      const ly = S.roas.total[lastIdx] > S.roas.total[lastIdx - 1] ? Y(S.roas.total[lastIdx]) - 9 : Y(S.roas.total[lastIdx]) + 16;
+      // 끝 값이 앞 석 달의 낮은 달보다 낮지 않으면(그 선이 점 아래 라벨을 지나감 — 26.10 = 26.11 1,195% 처럼 같아도) 점 위로 (2026-12-26 · 본판과 같음)
+      const ly = S.roas.total[lastIdx] >= Math.min(...S.roas.total.slice(lastIdx - 3, lastIdx)) ? Y(S.roas.total[lastIdx]) - 9 : Y(S.roas.total[lastIdx]) + 16;
       txt(svg, X(lastIdx) - 2, ly, `${LAST} ${nf(S.roas.total[lastIdx], 0)}%`, 'tick', 'end', 'font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round');
       const tx = m.l + step * tenureIdx; s('line', { x1: tx, x2: tx, y1: 0, y2: H - m.b, style: 'stroke:var(--accent);stroke-width:1.5' }, svg);
       txt(svg, 0, H - 3, '25.1', 'tick'); txt(svg, tx, H - 3, '운영', 'tick strong', 'middle', 'fill:var(--accent-ink)'); txt(svg, W, H - 3, LAST, 'tick', 'end');
@@ -702,20 +702,20 @@
         { id: 'nv', name: '네이버 합계', color: 'var(--c-nv)', values: S.roas.naver },
       ],
       ref: { v: 1635, label: '1P 운영 전 최고 1,635%' },
-      caption: '쿠팡 1P 는 <b>25년 12월부터 11개월 연속 운영 전 최고치(1,635%) 위</b>. 윙은 25년 9월 이후 운영 전 저점(474%)을 다시 밟지 않았고,<br>네이버는 합계보다 <b>GFA 가 304% → 629%</b>로 가장 크게 올랐습니다(첫 화면 참고).',
+      caption: '쿠팡 1P 는 <b>25년 12월부터 12개월 연속 운영 전 최고치(1,635%) 위</b>. 윙은 25년 9월 이후 운영 전 저점(474%)을 다시 밟지 않았고,<br>네이버는 합계보다 <b>GFA 가 304% → 594%</b>로 가장 크게 올랐습니다(첫 화면 참고).',
       cmp: { cols: [['통합', p => p.roas.total], ['1P', p => p.roas.cp1], ['윙', p => p.roas.cp3], ['네이버', p => p.roas.naver]], dec: 0, suffix: '', note: '순수 ROAS %' } },
     { id: 'roas', label: '통합 ROAS', title: '통합 ROAS', unit: '외부몰 9개 매체 · 광고비 가중 · 순수 ROAS %',
       type: 'line', min: 700, max: 1700, ref: { v: 962, label: '운영 전 평균 962%' }, dec: 0, suffix: '%',
       series: [{ id: 'total', name: '통합 ROAS', color: 'var(--accent)', values: S.roas.total, emph: true }],
-      caption: '진단 구간(25.7–8)의 저점을 지난 뒤 <b>25년 9월부터 14개월 연속 운영 전 평균(962%) 위</b>. 26년 1월 1,556%로 최고치를 찍었고, 월 광고비를 운영 전의 1.9배로 늘린 확장 구간에서도 1,090% 이상을 지켰습니다.',
+      caption: '진단 구간(25.7–8)의 저점을 지난 뒤 <b>25년 9월부터 15개월 연속 운영 전 평균(962%) 위</b>. 26년 1월 1,556%로 최고치를 찍었고, 월 광고비를 운영 전의 1.9배로 늘린 확장 구간에서도 1,090% 이상을 지켰습니다.',
       cmp: { cols: [['ROAS', p => p.roas.total]], dec: 0, suffix: '%', note: '순수 ROAS · 광고비 가중', deltaCol: 0, deltaUnit: '%p' } },
-    { id: 'amount', label: '광고비와 매출', title: '월 광고비와 월 전환매출 (억 원)', unit: '외부몰 9개 매체 합계(자사몰 메타 제외) · 수수료 · VAT 반영 전 · 26.10은 10월 전체', type: 'duo',
+    { id: 'amount', label: '광고비와 매출', title: '월 광고비와 월 전환매출 (억 원)', unit: '외부몰 9개 매체 합계(자사몰 메타 제외) · 수수료 · VAT 반영 전 · 26.11은 11월 전체', type: 'duo',
       series: [
         { id: 'rev', name: '월 전환매출', color: 'var(--accent)', values: R.amount.revenue, emph: true },
         { id: 'spend', name: '월 광고비', color: 'var(--ink-3)', values: R.amount.spend },
       ], dec: 1, suffix: '억',
       caption: '운영 전 월평균 <b>광고비 1.0억 · 전환매출 9.8억</b> → 26년 7–8월 월평균 <b>광고비 1.9억 · 전환매출 21.4억</b>. 광고비를 1.9배 늘리는 동안 전환매출은 <b>2.2배</b>가 됐고, 25년 9월부터는 매달 <b>광고비 1원당 전환매출이 운영 전(9.6원)보다 높습니다</b>.',
-      cmp: { cols: [['월 광고비', p => R.amount.periods[p.key].spend], ['월 전환매출', p => R.amount.periods[p.key].revenue]], dec: 1, suffix: '억', note: '월평균 · 억 원 · 수수료 · VAT 반영 전 (26.10은 10월 전체)', deltaCol: 1 } },
+      cmp: { cols: [['월 광고비', p => R.amount.periods[p.key].spend], ['월 전환매출', p => R.amount.periods[p.key].revenue]], dec: 1, suffix: '억', note: '월평균 · 억 원 · 수수료 · VAT 반영 전 (26.11은 11월 전체)', deltaCol: 1 } },
     { id: 'mix', label: '매체 믹스', title: '매체별 광고비 비중', unit: '월별 100% 누적',
       type: 'stack', dec: 1, suffix: '%',
       series: [
@@ -724,7 +724,7 @@
         { id: 'nv', name: '네이버', color: 'var(--c-nv)', values: S.mix.naver },
         { id: 'sm', name: '소액 4채널', color: 'var(--c-sm)', values: S.mix.small4 },
       ],
-      caption: '운영 후 1P 에 몰려 있던 집행(25.10 56.8%)을 네이버와 윙으로 분산했습니다. 26년 10월 기준 <b>1P 28% · 윙 30% · 네이버 37%</b> — 한 채널의 정책 변화에 흔들리지 않는 구성입니다.',
+      caption: '운영 후 1P 에 몰려 있던 집행(25.10 56.8%)을 네이버와 윙으로 분산했습니다. 26년 11월 기준 <b>1P 34.0% · 윙 24.5% · 네이버 37.3%</b> — 한 채널의 정책 변화에 흔들리지 않는 구성입니다.',
       cmp: { cols: [['1P', p => p.mix.cp1], ['윙', p => p.mix.cp3], ['네이버', p => p.mix.naver]], dec: 1, suffix: '', note: '광고비 비중 %' } },
   ];
   let curView = 'channel', showLabels = false;
@@ -841,7 +841,7 @@
       progLine(gr, pts, tenureIdx, 'var(--accent)', 2.2, 5);
       txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 4, `${nf(rev[lastIdx], 1)}억`, 'dlab', 'start');
       if (!narrow) txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 20, `${+S.months[lastIdx].slice(5)}월 ${S.partialLast ? '월 환산' : '전체'}`, 'plabel', 'start', 'font-weight:500;fill:var(--ink-3)');
-      txt(marks, X(lastIdx) + 10, Ys(sp[lastIdx]) + 4, `${nf(sp[lastIdx], 2)}억`, 'dlab', 'start');
+      txt(marks, X(lastIdx) + (narrow ? 10 : 16), Ys(sp[lastIdx]) + 4, `${nf(sp[lastIdx], 2)}억`, 'dlab', 'start');
       v.series.forEach(sr => { sr._dots = sr.values.map((val, i) => s('circle', { cx: X(i), cy: sr.id === 'rev' ? Yr(val) : Ys(val), r: 0, style: `fill:${sr.color};stroke:var(--surface);stroke-width:2;pointer-events:none` }, marks)); dots.push(sr); });
     } else if (v.type === 'stack') {
       const Y = p => m.t + (1 - p / 100) * (plotB - m.t);
