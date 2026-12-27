@@ -5441,7 +5441,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
           return { name: n.name, plat: n.plat + (kakaoOut(n) ? " · 합계 밖" : ""), keys: n.keys, cost: s2.cost, rev: s2.rev, roas: s2.roas, any: s2.any,
                    budget: bvOn() ? bvNetBudget(n) : netBudgetAll(n) + gsNetBud(n), off: !!campOff(n.keys, i) }; }); },
         status: paceStatus, fmt: { compact: compact, won: won, pr: pr }, tipShow: showTip, tipHide: hideTip,
-        brandDep: brandDepAt, nonCore: nonCoreAt };
+        brandDep: brandDepAt, nonCore: nonCoreAt, chan: function (k, i) { return nAdj(agg([k], i)); }, cname: function (k) { return CHANNELS[k].name; } };
       document.dispatchEvent(new CustomEvent("demo:period"));
     } catch (e) { if (window.console) console.error("[V265 __dashPV]", e); }
 
@@ -18291,7 +18291,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     var first = true;
     return m.replace(/\d/g, function () { h = Math.imul(h ^ (h >>> 13), 1274126177); var d = (h >>> 0) % 10; if (first) { first = false; if (d === 0) d = 1 + ((h >>> 5) % 9); } return String(d); });
   }
-  var RE = /(\d{4}-\d{1,2}(?:-\d{1,2})?)|(\d{1,2}\/\d{1,2}(?:\/\d{1,2})?)|(\d{2}\.\d{1,2}(?=\s?월))|((?:최근|상위|하위|최대)\s?\d+)|(\d[\d,]*(?:\.\d+)?)/g;
+  var RE = /(\d{4}-\d{1,2}(?:-\d{1,2})?)|(\d{1,2}\/\d{1,2}(?:\/\d{1,2})?)|(\d{2}\.\d{1,2}(?=\s?월))|((?:최근|상위|하위|최대)\s?\d+(?![\d,.]*\s?(?:억|만|원)))|(\d[\d,]*(?:\.\d+)?)/g;
   var KEEP_AFTER = /^\s?(?:년|월|일|주|개월|개|채널|요일|분기|건|행|열|곳|종|시)/;
   var RULE_AFTER = /^%\s?(?:미|초|이)/;
   var UNIT_AFTER = /^\s?(?:원|만|억|%|배|x|X)/;
@@ -18348,22 +18348,20 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   function setT(n, v) { if (!n || n.nodeValue === v) return; if (done) done.add(n); n.__v = v; n.nodeValue = v; }
   function num(x) { return parseFloat(String(x).replace(/,/g, "")); }
   function texts(el) { var a = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n; while ((n = w.nextNode())) a.push(n); return a; }
-  /* (2026-12-27) 임의 값끼리 셈이 맞게 — 숫자를 하나씩 따로 바꾸기 때문에 광고비 × ROAS = 매출, 지난달 대비, 집행률, 예산이 서로 어긋나던 것.
-     달마다 「화면에 나오는 임의 값」(광고비 · ROAS · 비중 · 집행률)은 그대로 두고, 거기서 따라 나오는 값(매출 · 지난달 대비 · 월말 예상 · 예산 · 일평균)만 그 임의 값으로 계산해
-     카드 · 월별 흐름 · 매체 표 · 풍선에 똑같이 적는다. 자료의 값은 어느 글자를 바꿀지 찾는 데만 쓰고 화면에 적지 않는다 */
-  var DK = null, SH = null, TYPED = {}, INK = ["var(--crit-ink, #a02c2c)", "var(--good-ink)"];
+
+  var DK = null, SH = null, TYPED = {}, LV = {}, INK = ["var(--crit-ink, #a02c2c)", "var(--good-ink)"];
   function won(s) { var x = /^([\d,.]+)(억|만)?$/.exec(s); return x ? num(x[1]) * (x[2] === "억" ? 1e8 : x[2] === "만" ? 1e4 : 1) : null; }
   function comma(n) { return Math.round(n).toLocaleString("ko-KR"); }
   function short(n) { return n >= 1e8 ? (n / 1e8).toFixed(2) + "억" : n >= 1e4 ? comma(n / 1e4) + "만" : comma(n); }
   function arrow(v, dec, unit) { var a = Math.abs(v).toFixed(dec), z = +a === 0; return (z ? "" : v > 0 ? "▲" : "▼") + (dec ? a : comma(+a)) + unit; }
-  function shown(t) {                                          /* 화면에 나오는 임의 값 — 끝자리는 큰 표에 나오는 임의 숫자에서(반올림하면 「만 · 억」 글자와 같다) */
+  function shown(t) {
     if (!t) return null; if (!t.any) return { c: 0, r: 0, v: 0, z: true, t: t };
-    var f = window.__dashPV.fmt, c = won(maskText(f.compact(t.cost))), r = num(maskText(f.pr(t.roas)));
+    var f = window.__dashPV.fmt, c = won(maskText(f.compact(t.cost))), r = t.rev > 0 ? num(maskText(f.pr(t.roas))) : 0;
     if (c === null || !isFinite(r)) return null;
     c += c >= 1e8 ? num(maskText(comma(t.cost))) % 5e5 : c >= 1e4 ? num(maskText(comma(t.cost))) % 5e3 : 0;
     return { c: c, r: r, v: c * r / 100, t: t };
   }
-  function gap(a, b, ea, eb) {                                 /* 지난달 대비 [바꿀 글자들, 새 글자, 차이] — 광고비 · 매출은 일평균끼리(%), ROAS 는 차이(%p) */
+  function gap(a, b, ea, eb) {
     var o = {}; if (!a || !b) return o;
     [["cost", "c"], ["rev", "v"]].forEach(function (m) {
       var x = ((a.t[m[0]] / ea) / (b.t[m[0]] / eb) - 1) * 100, y = ((a[m[1]] / ea) / (b[m[1]] / eb) - 1) * 100;
@@ -18377,12 +18375,49 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     return o;
   }
   function each(o, fn) { for (var k in o) o[k][0].forEach(function (x) { fn(k, x, o[k][1], o[k][2]); if (/^0/.test(x)) { fn(k, "▲" + x, o[k][1], o[k][2]); fn(k, "▼" + x, o[k][1], o[k][2]); } }); }
-  function dict() {                                            /* 칸마다 「원래 글자 → 새 글자」 표 — 화면 전체에 쓰면 다른 표의 같은 글자까지 바뀌므로 칸을 아는 자리에만 */
+
+  function spread(s, a, b) { var h = 2166136261, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 1274126177); h = Math.imul(h ^ (h >>> 13), 16777619); return a * Math.pow(b / a, ((h ^ (h >>> 16)) >>> 0) / 4294967296); }
+  function split(t, L, w, o, min) {
+    var W = 0, s = 0, e = null; L.forEach(function (x) { W += x[w]; if (x[w] > 0 && (!e || x[w] > e[w])) e = x; });
+    L.forEach(function (x) { x[o] = x[w] > 0 ? Math.max(min, Math.round(t * x[w] / W)) : 0; s += x[o]; }); if (e) e[o] = Math.max(min, e[o] + t - s);
+  }
+  function fill(c, v, L) {
+    var W = 0, P = 0; L.forEach(function (x) { W += x.w; }); L.forEach(function (x) { if (x.w > 0) x.w = Math.max(x.w, W * (c < 1e6 ? 0.03 : 0.004) * spread(x.id + "|min", 0.6, 1.9)); }); W = 0; L.forEach(function (x) { W += x.w; if (x.f > 0) P += x.w; });
+    if (P > 0 && P < W * 0.4) L.forEach(function (x) { if (x.f > 0) x.w *= (W - P) / P / 1.5; });
+    split(c, L, "w", "c", 1); L.forEach(function (x) { x.y = x.c * x.f; }); split(v, L, "y", "v", 0); L.forEach(function (x) { x.r = x.c > 0 ? x.v / x.c * 100 : 0; });
+  }
+  function item(x, id, m, a, b) { var t = shown(x); return { x: x, id: id, w: t && !t.z && x.cost > 0 ? t.c : 0, f: x.rev > 0 ? spread(id, a, b) * spread(id + m, 0.88, 1.14) : 0 }; }
+  function outside(x) { return /합계 밖/.test(x.x.plat || ""); }
+  function plus(L) { var c = 0, v = 0; L.forEach(function (x) { c += x.c; v += x.v; }); return { c: c, v: v, r: c > 0 ? v / c * 100 : 0 }; }
+  function grid(q, i) {
+    if (!(i >= 0) || !q.s[i] || !q.p.nets) return null; if (q.G[i]) return q.G[i];
+    var p = q.p, t = q.s[i], m = "|" + p.months[i], g = q.G[i] = { n: {}, k: {} }, O;
+    g.L = p.nets(i).map(function (x) { var y = item(x, x.name, m, 0.62, 1.65); y.raw = x.budget / 1e4; return y; }); O = g.L.filter(outside);
+    fill(Math.round(t.c), Math.round(t.v), g.L.filter(function (x) { return !outside(x); }));
+    O.forEach(function (x) { x.c = Math.round(x.w); x.v = Math.round(x.c * (t.z ? 500 : t.r) * x.f / 100); x.r = x.c > 0 ? x.v / x.c * 100 : 0; });
+    g.kk = plus(O); g.all = plus([{ c: Math.round(t.c), v: Math.round(t.v) }, g.kk]);
+    g.L.forEach(function (x) {
+      g.n[x.x.name] = x; if (!p.chan || !(x.x.keys && x.x.keys.length > 1)) return;
+      x.S = x.x.keys.map(function (k) { return g.k[k] = item(p.chan(k, i), "ch:" + k, m, 0.8, 1.28); }); fill(x.c, x.v, x.S);
+    });
+    return g;
+  }
+  function share(L, own, tot, e) {
+    var U = Math.round(tot / 1e4), f = 0, h = 0, R = L.filter(function (x) { var y = own(x); if (y > 0) { x.b = y * 1e4; f += y; } return !(y > 0); });
+    R.forEach(function (x) { x.h = (x.c || tot * 0.02) / spread(x.id + "|e", 0.75, 1.3); h += x.h; });
+    split(f && U - f < U * 0.2 ? Math.round(h / (e || 50) * 100 / 1e4) : U - f, R, "h", "u", 1); R.forEach(function (x) {
+      var y = null, d; if (!(x.raw >= 10) || x.u !== Math.round(x.raw)) return; R.forEach(function (z) { if (z !== x && (!y || z.u > y.u)) y = z; });
+      if (y) { d = Math.max(1, Math.round(x.u * 0.03)); if (y.u - d > 0 && y.u - d !== Math.round(y.raw)) { x.u += d; y.u -= d; } }
+    });
+    R.forEach(function (x) { x.b = x.u * 1e4; });
+    L.forEach(function (x) { x.e = x.b > 0 ? x.c / x.b * 100 : 0; });
+  }
+  function dict() {
     var p = window.__dashPV; if (!p || !p.total || !p.fmt) return null;
     if (DK === p.stamp) return SH;
     DK = p.stamp; SH = null;
     try {
-      var s = [], i, mi = p.mi, f = p.fmt, C = {}, N = {}, R = {}, q = { p: p, s: s, C: C, N: N, R: R };
+      var s = [], i, mi = p.mi, f = p.fmt, C = {}, R = {}, q = { p: p, s: s, C: C, R: R, G: [] };
       ["cost", "rev", "roas", "exec", "bdep", "ncore", "tot", "sum", "pace"].forEach(function (k) { C[k] = { d: {} }; });
       var pct = function (x) { return x === null || x === undefined || !isFinite(x) ? null : { raw: x, v: num(maskText(x.toFixed(1))) }; };
       for (i = 0; i <= p.latest; i++) {
@@ -18390,12 +18425,12 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
         s[i].bd = pct(p.brandDep && p.brandDep(i)); s[i].nc = pct(p.nonCore && p.nonCore(i));
         R[i] = { d: {} }; R[i].d[f.compact(s[i].t.rev)] = short(s[i].v);
       }
-      q.nor = function (i) { var y = p.months[i].split("-"); return Math.min(100, p.elapsed(i) / new Date(+y[0], +y[1], 0).getDate() * 100); };   /* 정상 지점은 날짜로(17일 ÷ 31일) */
+      q.nor = function (i) { var y = p.months[i].split("-"); return Math.min(100, p.elapsed(i) / new Date(+y[0], +y[1], 0).getDate() * 100); };
       var c = s[mi], b = q.pre = mi ? s[mi - 1] : null, T = C.tot; q.now = c;
       if (c) {
         C.rev.d[f.compact(c.t.rev)] = short(c.v); C.cost.d[comma(c.t.cost / p.elCur)] = comma(c.c / p.elCur);
         T.d[comma(c.t.cost)] = comma(c.c); T.d[comma(c.t.rev)] = comma(c.v);
-        if (c.z || b && b.z) C.roas.d["0%"] = T.d["0%"] = "0%";            /* 광고를 하지 않은 달은 매체 표에 「—」로 나온다 — 0 은 0 으로 */
+        if (!c.r || b && !b.r) C.roas.d["0%"] = T.d["0%"] = "0%";
         if (b) each(gap(c, b, p.elCur, p.elapsed(mi - 1)), function (k, x, y, v) {
           C[k].d[x] = y; C[k].g = v === 0 || k === "cost" ? null : (v > 0) !== (k === "bdep");
           if (k === "cost" || k === "roas") C.sum.d[x] = y;
@@ -18403,51 +18438,45 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
         });
       }
       if (p.isPartial) C.pace.d[p.normal.toFixed(1) + "%"] = q.nor(mi).toFixed(1) + "%";
-      var A = p.nets ? p.nets(mi) : [], B = p.nets && mi ? p.nets(mi - 1) : [];
-      var used = function (raw, a) {                           /* 예산이 있는 매체에 쓴 돈 — 총 광고비와 같으면 같게, 넘지 않게 */
-        var v = raw ? won(maskText(f.compact(raw))) : 0, r1 = function (n) { return (n / p.budTotal * 100).toFixed(1); }; return a && (v > a.c || r1(raw) === r1(a.t.cost)) ? a.c : v;
-      };
-      if (p.budTotal > 0) {                                    /* 쓴 돈 ÷ 예산 = 집행률 */
-        var e = q.e = num(maskText(p.execRate.toFixed(1))), sp = used(p.budSpent, c), bt, was = 0;
+      var g = grid(q, mi), L = g ? g.L.filter(function (x) { return x.x.budget > 0; }) : [], own = function (x) { var y = +TYPED["|net:" + x.id]; return y * 1e4 === x.x.budget ? y : 0; };
+      if (p.budTotal > 0) {
+        var e = q.e = num(maskText(p.execRate.toFixed(1))), I = L.filter(function (x) { return !outside(x); }), sp = plus(I).c, bt, was = 0, r1 = function (n) { return (n / p.budTotal * 100).toFixed(1); }; if (sp && c && r1(p.budSpent) === r1(c.t.cost)) sp = Math.round(c.c);
         if (!sp) { e = q.e = 0; C.exec.d["0"] = "0"; C.exec.d["0.0"] = "0.0"; C.exec.d["0.0%"] = "0.0%"; }
         bt = sp > 0 && e > 0 ? sp / e * 100 : won(maskText(f.compact(p.budTotal)));
         C.exec.d[f.compact(p.budSpent)] = short(sp); C.exec.d[f.compact(p.budTotal)] = T.d[f.compact(p.budTotal)] = short(bt);
         if (c) T.d[(c.t.cost / p.budTotal * 100).toFixed(1) + "%"] = (c.c / bt * 100).toFixed(1) + "%";
-        A.forEach(function (x, k) { if (x.budget > 0 && B[k] && !/합계 밖/.test(x.plat || "")) was += B[k].cost || 0; });
-        if (b) q.de = arrow(e - (used(was, b) ? num(maskText((was / p.budTotal * 100).toFixed(1))) : 0), 1, "%p");   /* 지난달 카드에 나오는 집행률과의 차이 */
+        if (mi) p.nets(mi - 1).forEach(function (x) { if (x.budget > 0 && !/합계 밖/.test(x.plat || "")) was += x.cost || 0; });
+        q.bt = bt; share(I, own, bt, e);
+        if (b) q.de = arrow(e - (was ? num(maskText((was / p.budTotal * 100).toFixed(1))) : 0), 1, "%p");
         if (p.isPartial && p.proj) C.exec.d[p.proj.toFixed(1) + "%"] = (e / q.nor(mi) * 100).toFixed(1) + "%";
-      } else C.exec.d["0"] = "0", C.exec.d["0.0%"] = "0.0%";   /* 예산 미입력 */
-      A.forEach(function (x, k) {
-        var a = shown(x), o = N[x.name] = { d: {} }; if (!a || a.z) return;
-        o.d[comma(x.cost)] = comma(a.c); o.d[comma(x.rev)] = comma(a.v);
-        if (x.budget > 0) { var e = num(maskText((x.cost / x.budget * 100).toFixed(1))); if (f.compact(x.cost) === f.compact(x.budget)) o.d[(x.cost / x.budget * 100).toFixed(1) + "%"] = "100.0%"; else if (e > 0 && a.c > 0) o.d[f.compact(x.budget)] = short(a.c / e * 100); }
-        each(gap(a, shown(B[k]), 1, 1), function (m, x, y) { if (m === "roas") o.d[x] = y; });
-      });
+      } else C.exec.d["0"] = "0", C.exec.d["0.0%"] = "0.0%";
+      L.filter(outside).forEach(function (x) { x.b = own(x) * 1e4 || (x.c ? Math.max(1, Math.round(x.c / (q.e || 50) * 100 / spread(x.id + "|e", 0.75, 1.3) / 1e4)) * 1e4 : won(maskText(f.compact(x.x.budget)))); x.e = x.b > 0 ? x.c / x.b * 100 : 0; });
       SH = q;
     } catch (e) { SH = null; }
     return SH;
   }
   function kpiKey(k) { var t = ((k && k.querySelector(".label")) || {}).textContent || ""; return /^총 광고비/.test(t) ? "cost" : /^내부 전환매출/.test(t) ? "rev" : /^통합 ROAS/.test(t) ? "roas" : /^예산 집행률/.test(t) ? "exec" : /^브랜드 키워드/.test(t) ? "bdep" : /^주력 품목/.test(t) ? "ncore" : ""; }
-  function place(el) {                                         /* 이 글자가 놓인 칸의 표 — 카드 · 매체 줄 · 차트 · 큰 표 · 페이스 */
+  function place(el) {
     if (!el || !el.closest) return null;
     var k = el.closest("#kpis .kpi, .mg-row, #v265viz, #mediaBody tr, .col-pace, #tip"), m, C; if (!k || !dict()) return null;
     C = SH.C;
     if (k.classList.contains("kpi")) return C[kpiKey(k)] || null;
     if (k.nodeName === "TR" ? /\b(total|allref)\b/.test(k.className) : k.classList.contains("tot")) return C.tot;
-    if (k.nodeName === "TR" || k.classList.contains("mg-row")) { m = k.querySelector(k.nodeName === "TR" ? ".chan b" : ".mg-nm"); return !/subrow|kkhead/.test(k.className) && m && m.firstChild && SH.N[(m.firstChild.nodeValue || "").replace(/ 합계$/, "")] || null; }
+    if (k.nodeName === "TR" || k.classList.contains("mg-row")) return null;
     if (k.id === "tip") return /정상 페이스/.test(k.textContent) ? C.pace : null;
     if (k.id !== "v265viz") return C.pace;
     if (el.closest(".vz-sum")) return C.sum;
     if (!el.hasAttribute("data-vk")) return null;
     m = k.querySelector('.modesw [aria-pressed="true"]'); m = m && m.getAttribute("data-m");
-    return /^전월/.test(el.textContent) ? C[m] || null : m === "rev" ? SH.R[el.getAttribute("data-vk")] || null : null;
+    return /^전월/.test(el.textContent) ? C[m] || null : m === "rev" ? SH.R[el.getAttribute("data-vk")] || null : m === "roas" && SH.s[el.getAttribute("data-vk")] && !SH.s[el.getAttribute("data-vk")].r ? { d: { "0%": "0%" } } : null;
   }
-  function flip(el) {                                          /* 화살표가 뒤집히면 좋고 나쁨 색도 */
+  function flip(el) {
     var c = el.getAttribute("class") || "", up = /good-ink/.test(el.getAttribute("fill")), n = c.replace(/(^|\s)(up|down|dn)(?=\s|$)/, function (m, a, w) { return a + (w !== "up" ? "up" : /(^|\s)d(\s|$)/.test(c) ? "dn" : "down"); });
     if (n !== c) el.setAttribute("class", n);
     if (/(good|crit)-ink/.test(el.getAttribute("fill"))) el.setAttribute("fill", INK[up ? 0 : 1]);
   }
   function fitText(s, el) {
+    var bx = VIDEO && s && /\d/.test(s) && el && el.closest && el.closest("#go-brand, #modalBody"); if (bx) { BDIRTY = true; if (bx.id === "go-brand") el.__m = maskText(s); }
     var P = VIDEO && s && /\d/.test(s) ? place(el) : null, D = P && P.d; if (!D) return maskText(s);
     var hit = [], t = s.replace(/[▲▼]?\d[\d,]*(?:\.\d+)?(?:억|만|%p|%)?/g, function (x) {
       if (!Object.prototype.hasOwnProperty.call(D, x)) return x;
@@ -18457,13 +18486,14 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     t = maskText(t);
     return hit.length ? t.replace(/\ue000/g, function () { return hit.shift(); }) : t;
   }
-  function fitTip(tt) {                                        /* 월별 흐름의 달 풍선 — 그 달 카드와 같은 값으로 */
+  function fitTip(tt) {
     var x = /^(\d\d)년 (\d+)월 · (광고비|내부 전환매출|통합 ROAS|브랜드 키워드 비중|주력 품목 외 비중)/.exec(tt.textContent); if (!x) return;
     var i = SH.p.months.indexOf("20" + x[1] + "-" + ("0" + x[2]).slice(-2)), a = SH.s[i], p = SH.p, m = { "광": "cost", "내": "rev", "통": "roas", "브": "bdep", "주": "ncore" }[x[3].charAt(0)], v = a && (m === "cost" ? a.c : a.v);
-    if (!a) return;
+    if (!a) return; if (m === "cost" || m === "rev" || m === "roas") fitMore(tt, i, m);
     [].forEach.call(tt.parentNode.querySelectorAll(".t-row"), function (r) {
       var k = r.querySelector(".k"), el = r.querySelector(".v"), n = el && texts(el)[0], w = k && k.textContent, g; if (!n || !/\d/.test(n.nodeValue)) return;
-      if (w === "월 합계") setT(n, short(v) + "원");
+      if (w === "값" && m === "roas") setT(n, pctOf(a.r));
+      else if (w === "월 합계") setT(n, short(v) + "원");
       else if (w === "일평균") setT(n, short(v / p.elapsed(i)) + "원");
       else if (w === "월말 예상") setT(n, short(v / SH.nor(i) * 100) + "원");
       else if (w === "전월 대비" || w === "전년 동월 대비") {
@@ -18472,13 +18502,26 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       }
     });
   }
-  /* 목표 · 예산 입력칸(큰 표 · 「브랜드 목표값」 창)도 임의 값으로 — 방문자가 직접 친 값은 그대로 두고, 창에서 저장할 때 손대지 않은 칸은 원래 값으로 되돌려 저장한다 */
+
   function cell(t) { return (t.dataset.row || t.dataset.t || "") + "|" + (t.dataset.key || t.dataset.b || ""); }
   function plain(v) { return String(v).replace(/,/g, ""); }
+  function level(q) {
+    var b = document.querySelector('button[data-bv][aria-pressed="true"]'), k = (b ? b.dataset.bv : "") + "|" + q.p.nets(q.p.mi).map(function (x) { return x.name; }).join(), t = document.querySelector('#mediaBody tr.total input.tin[type="number"]'), v = t ? t.value || t.placeholder : "", a;
+    if (LV[k]) return LV[k];
+    if (/\d/.test(v) && !(t.value && TYPED[cell(t)] === plain(t.value))) return LV[k] = num(t.__fit ? v : maskText(v));
+    a = q.s.filter(function (x) { return x && x.r > 0; }).map(function (x) { return x.r; }).sort(function (x, y) { return x - y; }); return LV[k] = a.length ? a[a.length >> 1] : 600;
+  }
+  function goal(id) {
+    if (!SH || !SH.up || !/^(net|ch):/.test(id)) return null;
+    var p = id.charAt(0) === "n" ? id.slice(4) : SH.up[id.slice(3)];
+    return String(Math.max(10, Math.round(level(SH) * spread(p || id, 0.62, 1.65) * (p && id.charAt(0) === "c" ? spread(id, 0.8, 1.28) : 1) * spread(id + "|goal", 0.5, 1.15) / 10) * 10));
+  }
   function fitInput(t) {
     if (t.__fit || t === document.activeElement) return;
-    t.__fit = true; if (t.value && TYPED[cell(t)] !== plain(t.value)) { t.__was = t.value; t.value = t.__now = maskText(t.value); }
-    if (/\d/.test(t.placeholder)) t.placeholder = maskText(t.placeholder);
+    var g = t.type === "number" ? goal(t.dataset.row || t.dataset.t || "") : null, k = t.dataset.key || t.dataset.b; if (k && SH && SH.B && SH.B[k] > 0) g = comma(SH.B[k] / 1e4);
+    if (g && t.type === "number" && (g === t.value || g === t.placeholder)) g = String(+g + 10);
+    t.__fit = true; if (t.value && TYPED[cell(t)] !== plain(t.value)) { t.__was = t.value; t.value = t.__now = g || maskText(t.value); }
+    if (/\d/.test(t.placeholder)) t.placeholder = g || maskText(t.placeholder);
   }
   if (VIDEO) {
     document.addEventListener("input", function (e) { var t = e.target; if (t && t.classList && (t.classList.contains("tin") || t.classList.contains("btin"))) { TYPED[cell(t)] = plain(t.value); t.__was = null; } }, true);
@@ -18488,18 +18531,108 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       x.forEach(function (t) { t.value = t.__was; }); setTimeout(function () { x.forEach(function (t) { t.value = t.__now; }); }, 0);
     }, true);
   }
-  function fitTable() {                                        /* 큰 표 — 목표 · 예산 입력칸도 임의 값으로, 매출 · 증감 · 정상 대비 · 목표 대비는 그 줄에 보이는 칸끼리 셈 */
-    [].forEach.call(document.querySelectorAll("#mediaBody input.tin, #modalBody .btin"), fitInput);
+  function say1(el) { return el ? texts(el).filter(function (n) { return /\d/.test(n.nodeValue); })[0] || null : null; }
+  function wide(el, v) { var w = Math.max(0, Math.min(100, v)).toFixed(1) + "%"; if (el && el.style.width !== w) el.style.width = w; }
+  function pctOf(r) { return comma(r) + "%"; }
+  function fitRows() {
+    var q = SH, p = q.p, g = grid(q, p.mi), h = grid(q, p.mi - 1), at = {}, mx = 1, nor = p.isPartial ? q.nor(p.mi) : 100, rows = [], put = function (el, v) { var n = say1(el); if (n) setT(n, v); };
+    if (!g) return; q.up = {}; q.B = {}; q.T = {}; q.V = {};
+    g.L.forEach(function (x) { mx = Math.max(mx, x.r); if (x.b > 0) q.B["net:" + x.id] = x.b; (x.S ? x.x.keys : []).forEach(function (k) { q.up[k] = x.id; }); });
+    [].forEach.call(document.querySelectorAll("#mediaBody tr"), function (tr) {
+      var c = tr.className, x = tr.cells, n = g.L[+tr.getAttribute("data-grp")], o, b, k; if (x.length < 9) return;
+      if (/\ballref\b/.test(c)) { o = g.all; b = h && h.all; } else if (/\bkkhead\b/.test(c)) { o = g.kk; b = h && h.kk; } else if (/\btotal\b/.test(c) || !n) return;
+      else if (/\bsubrow\b/.test(c)) { k = n.x.keys[at[n.id] = (at[n.id] === undefined ? -1 : at[n.id]) + 1]; o = g.k[k]; b = h && h.k[k]; if (o) { o.t = x[3].querySelector("input"); o.has = !!say1(x[4]) || !!say1(x[3]) || !!(o.t && /\d/.test(o.t.value + o.t.placeholder)); o.key = k; } }
+      else { o = n; b = h && h.n[n.id]; }
+      if (o) rows.push([tr, x, o, b]);
+    });
+    g.L.forEach(function (n) {
+      var S = (n.S || []).filter(function (o) { return o.has; }), mine = function (o) { return o.t && o.t.value && TYPED[cell(o.t)] === plain(o.t.value) ? +plain(o.t.value) : 0; }; if (!S.length) return; S.forEach(function (o) { o.raw = o.t ? num(o.t.__was || (o.t.__fit ? "" : o.t.value)) : 0; });
+      share(S, mine, n.b > 0 && n.S.every(function (o) { return o.has || !o.c; }) ? n.b : plus(S).c / (n.e || q.e || 50) * 100 || 1e6, n.e || q.e); S.forEach(function (o) { q.B[o.key] = o.b; });
+    });
+    var kb = 0, kc = 0; g.L.filter(outside).forEach(function (x) { if (x.b > 0) { kb += x.b; kc += x.c; } }); g.kk.b = kb; g.kk.e = kb ? kc / kb * 100 : 0; g.all.b = (q.bt || 0) + kb;
+    level(q); [].forEach.call(document.querySelectorAll("#mediaBody input.tin, #modalBody .btin"), fitInput);
+    rows.forEach(function (R) {
+      var tr = R[0], x = R[1], o = R[2], b = R[3]; tr.__fit = true;
+      put(x[2], comma(o.c)); put(x[5], comma(o.v)); put(x[6].querySelector(".val"), pctOf(o.r)); if (b) put(x[7], pctOf(b.r)); wide(x[6].querySelector(".fill"), Math.max(2, o.r / mx * 100));
+      if (o.b > 0) { if (!x[3].querySelector("input")) put(x[3], short(o.b) + "원"); if (o.e !== undefined) { put(x[4].querySelector(".val"), o.e.toFixed(1) + "%"); wide(x[4].querySelector(".fill"), Math.max(2, o.e)); } }
+    });
+    [].forEach.call(document.querySelectorAll("#mediaBody input.tin[type=\"number\"]"), function (t) { q.T[t.dataset.row] = num(t.value || t.placeholder); if (/부가세 포함/.test(t.title)) q.V[t.dataset.row] = 1.1; });
+    [].forEach.call(document.querySelectorAll(".mg-row[data-grp]:not(.tot)"), function (r) {
+      var o = g.L[+r.getAttribute("data-grp")], b = o && h && h.n[o.id], v = r.querySelector(".mg-v"), e = v && v.querySelector(".ex"), d = r.querySelector(".mg-r .d"), z, m, w; if (!o || !v) return;
+      put(v.querySelector("b"), short(o.c)); put(r.querySelector(".mg-r b"), pctOf(o.r)); wide(r.querySelector(".rb i"), o.c ? Math.max(2, o.r / mx * 100) : 0);
+      if (o.b > 0) {
+        [].forEach.call(v.childNodes, function (n) { if (n.nodeType === 3 && /\d/.test(n.nodeValue)) setT(n, " / " + short(o.b)); }); put(e, o.e.toFixed(1) + "%");
+        z = Math.max(o.b, o.c); m = o.e / nor > 1.1 ? "over" : o.e / nor < 0.9 ? "under" : ""; wide(r.querySelector(".mg-bar .tr"), o.b / z * 100); w = r.querySelector(".mg-bar .fl"); wide(w, o.c / z * 100);
+        if (w) w.style.background = m === "over" ? "var(--critical)" : m ? "var(--mid)" : "var(--blue-soft)"; w = r.querySelector(".mg-bar .nt"); if (w) w.style.left = (o.b * nor / z).toFixed(2) + "%"; if (e) e.className = "ex" + (m ? " k-" + m : "");
+      }
+      if (b && say1(d)) { z = Math.round(o.r) - Math.round(b.r); put(d, arrow(z, 0, "%p")); d.className = "d " + (z > 0 ? "up" : z < 0 ? "dn" : "nt0"); }
+    });
+    [].forEach.call(document.querySelectorAll(".vz-chip[data-grp]"), function (e) {
+      var o = g.L[+e.getAttribute("data-grp")], b = o && h && h.n[o.id], n = say1(e), z; if (!b || !n || !b.c) return;
+      if (/ROAS/.test(n.nodeValue)) { z = Math.round(o.r) - Math.round(b.r); setT(n, o.id + " ROAS " + arrow(z, 0, "%p")); e.className = "vz-chip " + (z >= 0 ? "up" : "dn"); }
+      else setT(n, o.id + " 광고비 " + arrow(((o.c / p.elCur) / (b.c / p.elapsed(p.mi - 1)) - 1) * 100, 0, "%"));
+    });
+    if (p.isPartial) fitPath(q, g, nor);
+  }
+  function fitPath(q, g, nor) {
+    var p = q.p, net = null, cnt = [0, 0, 0], worst = null, head = null, box = document.getElementById("fixSum"), pc = function (v) { return arrow(v * 100, 0, "%"); },
+      ink = function (e, v) { if (e && e.style.color !== v) e.style.color = v; }, hue = function (v) { return Math.round(v * 100) === 0 ? "var(--ink-2)" : v > 0 ? "var(--s1)" : "var(--critical)"; };
+    [].forEach.call(document.querySelectorAll("#fixPath .fxtable tbody tr"), function (tr) {
+      var c = tr.cells, w = c[0].textContent.replace(/ · 합계 밖$/, ""), id = "total", kind = 0, o = { c: q.now.c, v: q.now.v, r: q.now.r, b: q.bt }, k, d, t, S, E, R, B, J, tag = c[5] && c[5].querySelector(".fxtag"), n, L, v;
+      if (/fxnet/.test(tr.className)) { o = net = g.n[w]; id = "net:" + w; kind = 1; }
+      else if (/fxsub/.test(tr.className)) { k = net && net.S && net.x.keys.filter(function (z) { var y = p.cname(z); return y === w || y.slice(-w.length - 1) === " " + w; })[0]; o = k && g.k[k]; id = "ch:" + k; kind = 2; }
+      if (!o || !(o.b > 0) || !tag) return;
+      t = q.T[id] * (q.V[id] || 1); B = o.b * nor / 100; S = o.c / B; E = t > 0 && o.c > 0 ? o.r / t : null; R = E === null ? null : S * E;
+      if (say1(c[1])) { put1(c[1], pc(S - 1)); v = Math.abs(S - 1); ink(c[1], v <= 0.1 ? "var(--good-ink)" : v <= 0.3 ? "var(--mid-ink)" : "var(--crit-ink)"); }
+      if (o.c > 0) put1(c[2], pctOf(o.r)); d = c[2].querySelector(".fxd"); if (d && E !== null) { v = Math.round(o.r) - Math.round(t); put1(d, arrow(v, 0, "%p")); ink(d, hue(v / 100)); }
+      if (R !== null && say1(c[3])) { put1(c[3], pc(R - 1)); ink(c[3], hue(R - 1)); }
+      n = texts(c[5]).filter(function (x) { return !tag.contains(x); })[0];
+      if (R !== null && n && !/fx-none/.test(tag.className)) {
+        J = E < 0.9 ? [2, "효율 미달 · " + (S >= 1 ? "광고비는 경로 이상 · 효율은 목표 아래 → 저효율 품목 거르기 먼저" : "광고비 · 효율 모두 경로 아래 → 증액보다 저효율 품목 점검 먼저")]
+          : E < 1 ? [1, "효율 근접 · 목표 ROAS 바로 아래 → 저효율 품목 점검" + (S > 1.1 ? " · 소진도 빠름" : S < 0.9 ? " · 소진도 느림(효율 먼저)" : "")]
+          : S > 1.1 ? [1, "소진 빠름 · 효율은 목표 이상 · 이대로면 예산 초과 → 일 예산 상한 점검"] : S < 0.9 ? [1, "소진 느림 · 효율은 목표 이상 · 소진만 늦음 → 일 예산 · 입찰 여지"] : [0, "광고비 경로 근처 · 효율 목표 이상"];
+        setT(n, J[1]); setT(texts(tag)[0], ["좋음", "보통", "주의"][J[0]]); v = "fxtag fx-" + ["good", "warn", "bad"][J[0]]; if (tag.className !== v) tag.className = v;
+        if (kind) cnt[J[0]]++; if (kind === 1 && !outside(o) && (!worst || R < worst.R)) worst = { R: R, n: w, t: J[1].split(" · ")[0] };
+      }
+      if (!kind) head = { n: c[0].textContent, S: S, E: E, R: R };
+      k = c[4].querySelector("svg"); if (k && !k.__fit) { k.__fit = true; if (o.c > 0) bend(k, "path.s", S - 1, id); if (R !== null) bend(k, "path.r", R - 1, id); }
+      L = ["광고비 " + short(o.c) + "원 · 경로 " + short(B) + "원(예산 " + short(o.b) + "원의 " + nor.toFixed(1) + "%)"];
+      if (R !== null) L.push("매출 " + short(o.v) + "원 · 경로 " + short(B * t / 100) + "원(목표 ROAS " + comma(t) + "%)", "매출 경로 대비 3일 전 " + pc(R * spread(id + "|3", 0.94, 1.06) - 1) + " → 지금 " + pc(R - 1)); else if (t > 0) L.push("매출 0원 · 경로 " + short(B * t / 100) + "원(목표 ROAS " + comma(t) + "%)");
+      L.push("현재 추세 마감 예상 광고비 " + short(o.c / nor * 100) + "원" + (R !== null ? " · 매출 " + short(o.v / nor * 100) + "원(목표 매출 " + short(o.b * t / 100) + "원)" : "")); v = /요일 무게 없음.*/.exec(tr.title); if (v) L.push(v[0]); v = L.join("\n");
+      if (tr.title !== v) { (tr.__ma || (tr.__ma = {})).title = v; tr.title = v; }
+    });
+    if (!box || !head) return;
+    var P = head.R !== null ? [[head.n + " 매출 = 경로의 "], [comma(head.R * 100) + "%", hue(head.R - 1)], [" = 광고비 경로의 " + comma(head.S * 100) + "% × ROAS 목표의 " + comma(head.E * 100) + "%"]] : [[head.n + " 광고비 = 경로의 "], [comma(head.S * 100) + "%", ""], ["(합계 목표 ROAS 는 외부몰 구분에서만)"]];
+    if (worst && worst.R < 0.97) P.push([" · 매체 중 가장 뒤진 곳 "], [worst.n + " 매출 " + pc(worst.R - 1), ""], ["(" + worst.t + ")"]);
+    P.push([" · 좋음 " + cnt[0] + " · 보통 " + cnt[1] + " · 주의 " + cnt[2]]);
+    if (box.textContent === P.map(function (x) { return x[0]; }).join("")) return;
+    box.textContent = ""; P.forEach(function (x) { var e = box, n = document.createTextNode(""); if (x.length > 1) { e = document.createElement("b"); if (x[1]) e.style.color = x[1]; box.appendChild(e); } e.appendChild(n); setT(n, x[0]); });
+  }
+  function bend(svg, sel, v, id) {
+    var e = svg && svg.querySelector(sel), P = e && (e.getAttribute("d") || "").match(/[ML][\d.]+ [\d.]+/g), n = P ? P.length : 0, a = spread(id + sel, 1, 8), b = spread(id + sel + "|b", 0.7, 1.9), s = spread(id + sel + "|s", 1, 3) - 1.9, y = 0, c; if (n < 2) return;
+    v = Math.max(-1, Math.min(1, v)); e.setAttribute("d", P.map(function (t, k) { var u = k / (n - 1), z = v * (0.35 + 0.65 * u) + (1 - u) * (0.4 * s + 0.3 * Math.sin(a + k * b)); y = 14 - Math.max(-1, Math.min(1, z)) * 12; return t.split(" ")[0] + " " + y.toFixed(1); }).join(""));
+    c = sel === "path.r" && svg.querySelector("circle"); if (c) c.setAttribute("cy", y.toFixed(1));
+  }
+  function put1(el, v) { var n = say1(el); if (n) setT(n, v); }
+  function fitMore(tt, i, m) {
+    var hd = [].filter.call(tt.parentNode.children, function (d) { return !d.className && !d.children.length && /큰 매체$/.test(d.textContent); })[0], g = grid(SH, i), h = grid(SH, i - 1), L, e = hd, p = SH.p; if (!hd || !g || !h) return;
+    L = g.L.filter(function (x) { var b = h.n[x.id]; return b && (m === "roas" ? x.c > 0 && b.c > 0 : m === "cost" ? x.c || b.c : x.v || b.v); }).map(function (x) { var b = h.n[x.id]; return { n: x.id, lo: m === "roas" && x.c < g.all.c * 0.04 ? 1 : 0, d: m === "roas" ? Math.round(x.r) - Math.round(b.r) : m === "cost" ? x.c / p.elapsed(i) - b.c / p.elapsed(i - 1) : x.v / p.elapsed(i) - b.v / p.elapsed(i - 1) }; }).sort(function (x, y) { return x.lo - y.lo || Math.abs(y.d) - Math.abs(x.d); });
+    while ((e = e.nextElementSibling) && L.length) {
+      var o = L.shift(), k = e.querySelector(".k"), v = e.querySelector(".v"), c = INK[o.d >= 0 ? 1 : 0]; if (!k || !v) return;
+      setT(texts(k)[0], o.n); setT(texts(v)[0], (o.d >= 0 ? "+" : "\u2212") + (m === "roas" ? comma(Math.abs(o.d)) + "%p" : short(Math.abs(o.d)) + "원")); if (v.style.color !== c) v.style.color = c;
+    }
+  }
+  function fitTable() {
     var say = function (el) { var n = el && texts(el)[0]; return n && /\d/.test(n.nodeValue) ? n : null; }, ref = SH.p.isPartial ? SH.nor(SH.p.mi) : 100;
-    [].forEach.call(document.querySelectorAll("#mediaBody tr"), function (tr) {   /* 2 광고비 · 3 예산 · 4 집행률 · 5 매출 · 6 ROAS · 7 지난달 ROAS · 8 증감 · 10 목표 대비 */
+    [].forEach.call(document.querySelectorAll("#mediaBody tr"), function (tr) {
       var x = tr.cells; if (x.length < 9) return;
       var cost = say(x[2]), rev = say(x[5]), v = say(x[6].querySelector(".val")), was = say(x[7]), n = say(x[8]), e = say(x[4].querySelector(".val")), g = x[4].querySelector(".execgap"), a = v ? num(v.nodeValue) : NaN, w, b;
-      if (cost && rev && v) setT(rev, comma(num(cost.nodeValue) * a / 100));
+      if (!tr.__fit && cost && rev && v) setT(rev, comma(num(cost.nodeValue) * a / 100));
       if (v && was && n) { b = a - num(was.nodeValue); setT(n, arrow(b, 0, "%p")); w = INK[b >= 0 ? 1 : 0]; if (x[8].style.color !== w) x[8].style.color = w; }
       if (e && g && say(g)) {
         b = num(e.nodeValue); setT(say(g), "(" + arrow(b - ref, 1, "%p") + ")"); w = b / ref > 1.1 ? 0 : b / ref < 0.9 ? 1 : 2;
         v = ["var(--crit-ink)", "var(--mid-ink)", "var(--good-ink)"][w]; if (g.style.color !== v) g.style.color = v;
-        if (cost && b > 0 && !/total/.test(tr.className) && say(x[3])) setT(say(x[3]), short(num(cost.nodeValue) / b * 100) + "원");
+        if (!tr.__fit && cost && b > 0 && !/total/.test(tr.className) && say(x[3])) setT(say(x[3]), short(num(cost.nodeValue) / b * 100) + "원");
       }
       var d = tr.querySelector("td.tdelta"), t = tr.querySelector('input.tin[type="number"]'), q; n = say(d); if (!t || !n || !isFinite(a)) return;
       g = num(t.value || t.placeholder); b = g * (/부가세 포함/.test(t.title) ? 1.1 : 1); q = a / b; if (!isFinite(q)) return;
@@ -18508,16 +18641,193 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       v = d.title.replace(/^목표 대비 [\d,.]+% — (?:좋음|보통|주의)/, "목표 대비 " + (q * 100).toFixed(1) + "% — " + ["좋음", "보통", "주의"][w]).replace(/목표 [\d,.]+%는(.*)× [\d.]+ = [\d,.]+%/, function (m, x) { return "목표 " + comma(g) + "%는" + x + "× 1.1 = " + comma(b) + "%"; }); if (v !== d.title) { (d.__ma || (d.__ma = {})).title = v; d.title = v; }
     });
   }
-  function fitCards() {                                        /* 판단 문장 · 집행률의 지난달 대비 · 카드 풍선 */
+
+  var BDIRTY = false, BM = null, BFULL = [], BSEED = false, BHEAT = ["#0d4a95", "#1668cf", "#4083d4", "#5d7d9c", "#b06a6a", "#d63434", "#b81d1d", "#8f1414"];
+  function f1(v) { return v.toFixed(1); }
+  function part(raw, mod) { return (num(maskText(comma(raw))) % mod) / mod; }
+  function solve(r, cost) {
+    var T = r.T, o = { a: {}, b: {}, N: 0, B: 0, T: T }, ks = Object.keys(r.a).filter(function (k) { return r.a[k] > 0 && r.m[k] > 0; }); if (T === null || !ks.length) return r.B > 0 ? null : o;
+    var B = cost && cost.c > 0 && r.B <= cost.t.cost * 1.0001 ? cost.c * (0.86 + 0.12 * part(r.B, 997)) : num(maskText(comma(r.B))), s = {}, w = {}, t = 0, e = null;
+    ks.forEach(function (k) { s[k] = T > 80 && r.m[k] < T ? T + (100 - T) * r.m[k] / 100 : r.m[k]; w[k] = num(maskText(comma(r.a[k]))); t += w[k]; });
+    var q = 0, u = 1 - T / 100, lo = r.N > 0 ? 0.5 : 1, hi = r.N > 0 ? 1 - Math.min(0.1, 0.3 * u) : 1; ks.forEach(function (k) { w[k] /= t; q += w[k] * T / s[k]; });
+    if (q > hi || q < lo) {
+      var up = q > hi, g = up ? hi : lo, W = 0, c = 0, z; ks.forEach(function (k) { if (e === null || (up ? s[k] > s[e] : s[k] < s[e])) e = k; });
+      ks.forEach(function (k) { if (k !== e) { W += w[k]; c += w[k] * T / s[k]; } });
+      z = W ? (g - T / s[e]) / (c - W * T / s[e]) : 0;
+      if (!(z >= 0.1 && z <= 1)) { z = W ? Math.min(1, up ? Math.min(0.4 * u, 0.35) / c : 0.4 / W) : 0; s[e] = (1 - z * W) * T / (g - z * c); }
+      ks.forEach(function (k) { w[k] = k === e ? 1 - z * W : w[k] * z; });
+    }
+    t = 0; ks.forEach(function (k) { o.a[k] = w[k] * T / 100 * B; o.b[k] = o.a[k] / s[k] * 100; t += o.b[k]; });
+    for (e in r.a) if (r.a[e] === 0) o.a[e] = 0;
+    o.N = r.N > 0 ? B - t : 0; o.B = o.N + t; return o;
+  }
+  function sums(L) {
+    var o = { a: {}, b: {}, N: 0, B: 0, T: null }, x = 0; L.forEach(function (m) { if (!m) return; o.N += m.N; o.B += m.B; for (var k in m.a) { o.a[k] = (o.a[k] || 0) + m.a[k]; o.b[k] = (o.b[k] || 0) + (m.b[k] || 0); x += m.a[k]; } });
+    if (o.B > 0) o.T = L.length === 1 && L[0] ? L[0].T : x / o.B * 100; return o;
+  }
+  function brandAll(m) { var x = 0; for (var k in m.a) x += m.a[k]; return x; }
+  function shareOf(m, k) { return m && m.b[k] > 0 ? f1(m.a[k] / m.b[k] * 100) : m && m.a[k] === 0 ? "0.0" : null; }
+  function readBrand() {
+    var tb = document.querySelector("#brandData table"); if (!tb) return null;
+    var h = [].map.call(tb.rows[0].cells, function (c) { return c.textContent; }), ks = h.slice(1, -3), full = ks.length === 4, rows = [], ok, wing = ks.indexOf("쿠팡 3P 윙") >= 0;
+    [].forEach.call(tb.tBodies[0].rows, function (tr) {
+      var c = tr.cells, r = { a: {}, m: {} }, n = c.length, val = function (td) { var x = td.querySelector(".mn"); return x ? +x.getAttribute("data-w") : 0; };
+      ks.forEach(function (k, j) { var p = c[j + 1].querySelector(".cp"); if (p) { r.a[k] = val(c[j + 1]); r.m[k] = num(p.__m || maskText(p.textContent)); } });
+      r.N = val(c[n - 3]); r.B = val(c[n - 2]); r.T = /\d/.test(c[n - 1].textContent) ? num(c[n - 1].__m || maskText(c[n - 1].textContent)) : null; rows.push(r);
+    });
+    ok = full ? null : BFULL.filter(function (F) { return F.rows.every(function (f, i) { return f.B >= rows[i].B && ks.every(function (k) { return f.a[k] === rows[i].a[k]; }); }); })[0];
+    if (!full && !ok && ks.length && !BSEED) {
+      var leg = function (i) { return document.querySelector('#brandLegend button[data-si="' + i + '"]'); }, off = [0, 1, 2, 3].filter(function (i) { return leg(i) && leg(i).getAttribute("aria-pressed") === "false"; });
+      BSEED = true; try { off.forEach(function (i) { leg(i).click(); }); readBrand(); } finally { off.forEach(function (i) { leg(i).click(); }); BSEED = false; }
+      return null;
+    }
+    var out = { ks: ks, m: rows.map(function (r, i) {
+      if (!ok) return solve(r, SH.s[i]);
+      var f = ok.rows[i], g = ok.m[i], o = { a: {}, b: {}, N: 0, B: 0, T: null }, t = 0; if (!g || r.T === null) return null;
+      ks.forEach(function (k) { if (g.a[k] > 0) { o.a[k] = g.a[k]; o.b[k] = g.b[k]; t += g.b[k]; } else if (g.a[k] === 0) o.a[k] = 0; });
+      if (r.N > 0) { var p = 0.2 + 0.6 * part(wing ? r.N : f.N - r.N, 97); o.N = r.N === f.N ? g.N : g.N * (wing ? p : 1 - p); }
+      o.B = t + o.N; o.T = o.B > 0 ? brandAll(o) / o.B * 100 : 0; if (!o.B) o.B = num(maskText(comma(r.B))); return o;
+    }) };
+    if (full) { BFULL.unshift({ rows: rows, m: out.m }); BFULL.length = Math.min(BFULL.length, 9); }
+    return out;
+  }
+  function brandTable(tb) {
+    var sw = document.querySelector('#gUnit [data-u="short"]'), mon = sw && sw.getAttribute("aria-pressed") === "true" ? short : comma, n = BM.ks.length, col = [], put = function (el, v) { var x = el && texts(el)[0]; if (x) setT(x, v); };
+    [].forEach.call(tb.tBodies[0].rows, function (tr, i) {
+      var m = BM.m[i], c = tr.cells; if (!m) return;
+      BM.ks.forEach(function (k, j) { var td = c[j + 1], p = td.querySelector(".cp"), s = shareOf(m, k); if (!p) return; put(td.querySelector(".mn"), mon(m.a[k] || 0)); put(p, (s || "0.0") + "%"); (col[j] = col[j] || []).push([td, +s]); });
+      put(c[n + 1].querySelector(".mn"), mon(m.N)); put(c[n + 2].querySelector(".mn"), mon(m.B));
+      if (m.T !== null) { put(c[n + 3], f1(m.T) + "%"); (col[n] = col[n] || []).push([c[n + 3], m.T]); }
+    });
+    col.forEach(function (L) { var v = L.map(function (x) { return x[1]; }), a = Math.min.apply(null, v), z = Math.max.apply(null, v); if (z > a) L.forEach(function (x) { x[0].style.color = BHEAT[Math.min(7, Math.floor((x[1] - a) / (z - a) * 8))]; }); });
+  }
+  function monthOf(s) {
+    var x = /^(?:(?:20)?(\d\d)[.년]\s?)?(\d+)월/.exec(s), P = SH.p.months, i; if (!x) return -1;
+    if (x[1]) return P.indexOf("20" + x[1] + "-" + ("0" + x[2]).slice(-2));
+    for (i = P.length - 1; i >= 0; i--) if (+P[i].slice(5) === +x[2]) return i;
+    return -1;
+  }
+  function at(e, a) { return +e.getAttribute(a); }
+  function attr(e, o) { for (var k in o) e.setAttribute(k, o[k]); }
+  function show(e, on) { e.style.display = on ? "" : "none"; }
+  function word(e, s) { var n = e && texts(e)[0]; if (n) setT(n, s); }
+  function brandHeat(svg, X) {
+    var key = "", CH = ["#eef4fb", "#d3e3f5", "#a9c8ea", "#7aa8dc", "#4d86cb", "#2a63ad", "#14335c"], SU = ["#f2f8ff", "#dceaf8", "#bcd6ee", "#f3b9b9", "#e57373", "#d32f2f", "#a01515"];
+    [].forEach.call(svg.querySelectorAll("text"), function (t) {
+      if (!t.querySelector("tspan")) { if (!t.classList.contains("tick")) key = t.textContent; return; }
+      var m = BM.m[X[t.getAttribute("x")]], sum = key === "합 계", s = m && (sum ? m.T !== null && f1(m.T) : shareOf(m, key)), v, r = t.previousElementSibling; if (!s) return;
+      word(t, String(Math.round(+s))); t.style.letterSpacing = +s >= 99.5 ? "-0.08em" : ""; v = sum ? Math.min(1, Math.max(0, (s / 100 - 0.12) / 0.33)) : Math.min(1, s / 60);
+      if (r && r.nodeName === "rect") r.setAttribute("fill", (sum ? SU : CH)[Math.round(v * 6)]);
+      t.setAttribute("fill", v > 0.7 ? "#ffffff" : "var(--ink)");
+    });
+  }
+  function brandBar(svg, X, name) {
+    var ax = [].filter.call(svg.querySelectorAll("text.tick"), function (t) { return t.getAttribute("text-anchor") === "end"; }), n = ax.length - 1, max = 0, col = {}, segs = [], st, mag, y0, h; if (n < 1) return;
+    Object.keys(X).forEach(function (x) { var m = BM.m[X[x]]; if (m) max = Math.max(max, brandAll(m)); }); if (!max) return;
+    mag = Math.pow(10, Math.floor(Math.log10(max / n))); st = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].filter(function (k) { return k * mag * n >= max * 0.999; })[0] * mag;
+    ax.forEach(function (t, i) { word(t, i ? short(i * st) : "0"); }); y0 = at(ax[0], "y") - 7; h = (y0 - (at(ax[n], "y") - 7)) / (st * n);
+    [].forEach.call(svg.querySelectorAll("rect:not(.stackhit)"), function (r) {
+      var k = name(r.getAttribute("fill")), x = String(at(r, "x") + at(r, "width") / 2), c = Object.keys(X).filter(function (z) { return Math.abs(z - x) < 0.01; })[0], m = BM.m[X[c]], l = r.nextElementSibling; if (!k || !m) return;
+      var v = (m.a[k] || 0) * h, y = y0 - (col[c] || 0) - v; col[c] = (col[c] || 0) + v; attr(r, { y: y, height: Math.max(1, v - 2) });
+      l = l && l.classList.contains("seglabel") ? l : null; if (l) { word(l, Math.round(shareOf(m, k)) + "%"); l.setAttribute("y", y + v / 2 + 6); show(l, v >= 22); }
+      segs.push({ x: +c, k: k, y: y, z: y + v, e: r, l: l });
+    });
+    var px = -99, py = -99;
+    [].forEach.call(svg.querySelectorAll("text.dlabel"), function (t) { var x = t.getAttribute("x"), m = BM.m[X[x]], y = y0 - (col[x] || 0) - 10; if (m && m.T !== null) { word(t, f1(m.T) + "%"); if (x - px < 76 && Math.abs(y - py) < 24) y = py - 24; px = +x; py = y; attr(t, { y: y, fill: m.T > 25 ? "var(--crit-ink)" : "var(--ink)" }); } });
+    svg.__segs = segs; if (svg.__hov) return; svg.__hov = true;
+    svg.addEventListener("mousemove", function (ev) {
+      if (!ev.target.classList.contains("stackhit")) return;
+      var p = svg.createSVGPoint(), hit = ev.target, x = at(hit, "x") + at(hit, "width") / 2, b = null, d = 1e9; p.x = ev.clientX; p.y = ev.clientY; p = p.matrixTransform(svg.getScreenCTM().inverse());
+      svg.__segs.forEach(function (s) { if (Math.abs(s.x - x) > 1) return; var g = Math.max(s.y - p.y, p.y - s.z, 0); if (g < d) { d = g; b = s.k; } });
+      if (b) svg.__segs.forEach(function (s) { s.e.setAttribute("opacity", s.k === b ? 1 : 0.42); s.e.style.transform = s.k === b ? "scaleX(1.12)" : ""; if (s.l) s.l.setAttribute("opacity", s.k === b ? 1 : 0.3); });
+    });
+  }
+  function sides() {
+    var idx = function (p) { var o = []; if (p.charAt(0) === "y") SH.p.months.forEach(function (m, i) { if (m.slice(0, 4) === p.slice(1)) o.push(i); }); else o = [+p.slice(1)]; return o; };
+    var p = document.getElementById("brandPie").value, c = document.getElementById("brandCmp").value, b = idx(p), a = c === "yoy" ? b.map(function (i) { return i - 12; }) : idx(c);
+    return [a, b].map(function (L) { return sums(L.map(function (i) { return BM.m[i]; })); });
+  }
+  function brandPie(svg, name) {
+    var S = sides(), ang = {}, nm = function (f) { return name(f) || (/b9c2cf/i.test(f) ? "N" : /e3e8ef/i.test(f) ? "G" : ""); }, first = [].filter.call(svg.querySelectorAll("text"), function (t) { return t.textContent === "브랜드 의존도"; });
+    [].forEach.call(svg.querySelectorAll("path[data-mid]"), function (p) {
+      var cx = at(p, "data-cx"), cy = at(p, "data-cy"), m = S[cx > 370 ? 1 : 0], k = nm(p.getAttribute("fill")), l = p.nextElementSibling, all = 0, v, a, z; if (!k || !(m.B > 0)) return;
+      for (v in m.b) all += m.b[v]; v = (k === "N" ? m.N : k === "G" ? Math.max(0, all - brandAll(m)) : m.a[k] || 0) / m.B;
+      a = ang[cx] === undefined ? -Math.PI / 2 : ang[cx]; z = ang[cx] = a + Math.min(v, 0.9999) * Math.PI * 2;
+      var pt = function (r, t) { return (cx + r * Math.cos(t)).toFixed(2) + " " + (cy + r * Math.sin(t)).toFixed(2); }, big = z - a > Math.PI ? 1 : 0, mid = (a + z) / 2;
+      attr(p, { d: "M" + pt(126, a) + " A126 126 0 " + big + " 1 " + pt(126, z) + " L" + pt(78, z) + " A78 78 0 " + big + " 0 " + pt(78, a) + " Z", "data-mid": mid.toFixed(4) });
+      if (l && l.nodeName === "text" && /%$/.test(l.textContent)) { word(l, (v >= 0.1 ? Math.round(v * 100) : f1(v * 100)) + "%"); attr(l, { x: cx + 102 * Math.cos(mid), y: cy + 102 * Math.sin(mid) + 6 }); show(l, v >= 0.06); }
+    });
+    first.forEach(function (t) { var m = S[at(t, "x") > 370 ? 1 : 0], v = t.nextElementSibling; if (m.T !== null && v) { word(v, f1(m.T) + "%"); v.setAttribute("fill", m.T > 25 ? "var(--crit-ink)" : "var(--ink)"); } });
+    [].forEach.call(svg.querySelectorAll("g.prow"), function (g) {
+      var t = g.querySelectorAll("text"), k = t[0].textContent, sum = k === "합 계", v = S.map(function (m) { return sum ? (m.T === null ? null : f1(m.T)) : shareOf(m, k); }), d;
+      if (/^비검색/.test(k)) { [0, 1].forEach(function (i) { if (/\d/.test(t[i + 1].textContent)) word(t[i + 1], "0%"); }); word(t[4], short(S[1].N)); return; }
+      v.forEach(function (x, i) { if (x !== null) word(t[i + 1], x + "%"); }); word(t[4], short(sum ? brandAll(S[1]) : S[1].a[k] || 0));
+      if (v[0] !== null && v[1] !== null) { d = v[1] - v[0]; word(t[3], (Math.abs(d) < 0.05 ? "0.0" : (d > 0 ? "+" : "−") + f1(Math.abs(d))) + "%p"); t[3].setAttribute("fill", Math.abs(d) < 0.5 ? "var(--ink-3)" : d < 0 ? "var(--good-ink)" : "var(--crit-ink)"); t[3].style.fontWeight = sum || Math.abs(d) >= 0.5 ? "700" : ""; }
+    });
+  }
+  function brandCap(first) {
+    var el = document.getElementById("brandCaption"), L = el ? texts(el) : [], last = BM.m.length - 1, T = function (i) { return BM.m[i] && BM.m[i].T !== null ? f1(BM.m[i].T) : null; };
+    L.forEach(function (n, i) {
+      var s = n.nodeValue, x = /^[\d.]+%(?:\((\d\d년 \d+월)\))? → [\d.]+%$/.exec(s), a, b, d, y, p = L[i + 1]; if (/브랜드 \d\)/.test(s)) setT(n, s.replace(/브랜드 \d\)/, "브랜드 0)")); if (!x || !p) return;
+      y = !x[1] && /합계 $/.test(L[i - 1].nodeValue); a = T(x[1] ? monthOf(x[1]) : y ? last - 12 : first); b = T(last); if (a === null || b === null) return;
+      setT(n, a + "%" + (x[1] ? "(" + x[1] + ")" : "") + " → " + b + "%"); d = b - a;
+      if (/^로 (?:내려왔|올라왔|같)습니다/.test(p.nodeValue)) setT(p, p.nodeValue.replace(/^로 (?:내려왔|올라왔|같)습니다/, "로 " + (+f1(d) === 0 ? "같" : d < 0 ? "내려왔" : "올라왔") + "습니다"));
+      if (y) p = L[i + 2]; if (p && /%p/.test(p.nodeValue)) { setT(p, p.nodeValue.replace(/[+-]?[\d.]+%p/, (+f1(d) > 0 ? "+" : "") + (+f1(d) === 0 ? "0.0" : f1(d)) + "%p")); if (y && p.parentNode.nodeName === "B") p.parentNode.className = d < 0 ? "up" : "down"; }
+    });
+  }
+  function fitBrand() {
+    if (!BDIRTY) return; BDIRTY = false;
+    BM = readBrand(); if (!BM) return;
+    var svg = document.querySelector("#brandChart svg"), X = {}, C = {}, first = BM.m.length - 9, name = function (f) { return C[(/--s\d+/.exec(f || "") || [])[0]]; };
+    brandTable(document.querySelector("#brandData table"));
+    var mt = document.querySelector("#modalBody table"); if (mt && mt.rows[0].textContent === document.querySelector("#brandData table").rows[0].textContent) brandTable(mt);
+    [].forEach.call(document.querySelectorAll("#brandLegend button[data-si]"), function (b) { var s = b.querySelector(".swatch"), v = s && /--s\d+/.exec(s.getAttribute("style")); if (v) C[v[0]] = b.textContent; });
+    if (svg) {
+      [].forEach.call(svg.querySelectorAll("text.tick"), function (t) { var i = monthOf(t.textContent); if (i >= 0) { if (!Object.keys(X).length) first = i; X[t.getAttribute("x")] = i; } });
+      if (svg.classList.contains("heatsvg")) brandHeat(svg, X); else if (svg.classList.contains("piesvg")) brandPie(svg, name); else brandBar(svg, X, name);
+    }
+    brandCap(first);
+    yoyWord("brand");
+  }
+  function yoyWord(id) {
+    var o = document.querySelector("#" + id + 'Cmp option[value="yoy"]'), p = document.getElementById(id + "Pie"), v = p && p.value, m; if (!o || !v || !/\(/.test(o.textContent)) return;
+    if (/^m\d/.test(v)) { m = SH.p.months[v.slice(1) - 12]; if (m) word(o, "전년 동월 (" + m.slice(2, 4) + "." + +m.slice(5) + ")"); }
+    else if (/^y\d{4}$/.test(v)) word(o, o.textContent.replace(/\([\d.,]*\.?합계\)/, "(" + String(v.slice(1) - 1).slice(2) + ".합계)"));
+  }
+  function brandTip(tt) {
+    var box = tt.parentNode, f = box.querySelector(".t-foot"), s = tt.textContent, rows = [].map.call(box.querySelectorAll(".t-row"), function (r) { return [r.querySelector(".k").textContent, r.querySelector(".v")]; }), m, S, k, pc = function (v, z) { return z > 0 ? f1(v / z * 100) + "%" : "—"; }; if (!BM) return;
+    if (f && /^합계 .* · 브랜드 .*원 \/ 전체/.test(f.textContent)) {
+      m = BM.m[monthOf(s)]; if (!m || m.T === null) return;
+      rows.forEach(function (r) { var v = shareOf(m, r[0]), a = comma(m.a[r[0]] || 0) + "원"; word(r[1], /원 · /.test(r[1].textContent) ? a + " · " + (v ? v + "%" : "—") : (v ? v + "%" : "—") + " · " + a); });
+      k = texts(f); if (k.length === 3) { setT(k[1], f1(m.T) + "%"); setT(k[2], " · 브랜드 " + comma(brandAll(m)) + "원 / 전체 " + comma(m.B) + "원"); } return;
+    }
+    var pie = document.querySelector("#brandChart svg.piesvg"); if (!pie || !rows.length) return;
+    if (/ — 채널 안 브랜드 비중$/.test(s)) { S = sides(); k = s.replace(/ — .*/, ""); rows.forEach(function (r, i) { var v = shareOf(S[i], k); if (v) word(r[1], v + "%"); }); return; }
+    if (/^비검색 \(윙/.test(s)) { S = sides(); rows.forEach(function (r, i) { word(r[1], comma(S[i].N) + "원"); }); if (f) word(f, f.textContent.replace(/브랜드 \d/, "브랜드 0")); return; }
+    k = / — (.*)$/.exec(s); if (!k || !/^(?:브랜드 키워드 집행비|브랜드 외 집행비|윙 NCA|네이버 GFA)$/.test(rows[0][0])) return;
+    S = sides(); k = k[1]; m = [].filter.call(pie.querySelectorAll("text"), function (t) { return t.textContent.indexOf(s.split(" — ")[0]) === 0; })[0]; m = S[m && at(m, "x") < 370 ? 0 : 1];
+    var g = -brandAll(m); for (var j in m.b) g += m.b[j];
+    rows.forEach(function (r, i) {
+      var v = r[0] === "브랜드 키워드 집행비" ? comma(m.a[k] || 0) + "원" : r[0] === "채널 안 브랜드 비중" ? (shareOf(m, k) || "0.0") + "%" : r[0] === "전체 광고비 대비" ? pc(m.a[k] || 0, m.B) : r[0] === "브랜드 외 집행비" ? comma(Math.max(0, g)) + "원" :
+        r[0] === "비중" ? pc(/^일반/.test(k) ? Math.max(0, g) : m.N, m.B) : /NCA|GFA/.test(r[0]) ? comma(rows.length < 3 ? m.N : i ? m.N - Math.round(m.N * 0.6) : m.N * 0.6) + "원" : null; if (v) word(r[1], v);
+    });
+    if (f) word(f, f.textContent.replace(/브랜드 키워드는 \d/, "브랜드 키워드는 0"));
+  }
+  function fitCards() {
     var box = document.getElementById("kpis"), line = document.getElementById("todayLine"); if (!box || !dict()) return;
-    fitTable();
+    fitRows(); fitTable(); fitBrand(); yoyWord("mix");
     var q = SH, df = q.now && q.pre ? q.now.r - q.pre.r : null;
     if (line && !line.hidden) texts(line).forEach(function (n) {
       var s = n.nodeValue;
       if (q.e !== undefined) s = s.replace(/예산의 [\d,.]+%를 썼습니다/, "예산의 " + Math.round(q.e) + "%를 썼습니다");
       if (q.p.isPartial) s = s.replace(/\(정상 [\d,.]+%\)/, "(정상 " + Math.round(q.nor(q.p.mi)) + "%)");
+      if (q.now && !q.now.z && !q.now.r) s = s.replace(/효율 [\d,.]+%( — 목표 ([\d,.]+)% 대비 )[▲▼]?[\d,.]+%p/, function (m, x, y) { return "효율 0%" + x + arrow(-num(y), 0, "%p"); }).replace(/효율은 [\d,.]+%로/, "효율은 0%로");
       if (df !== null) s = s.replace(/보다 (?:좋아졌|나빠졌)습니다/, "보다 " + (df > 0 ? "좋아졌" : "나빠졌") + "습니다");
       setT(n, s);
+    });
+    if (line && !line.hidden && grid(q, q.p.mi)) texts(line).forEach(function (n, j, a) {
+      var x = /^\s*(.+?)(?:은|는) 이 속도면 월말 예산의\s*$/.exec(n.nodeValue), o = x && grid(q, q.p.mi).n[x[1]], y; if (!o || !(o.b > 0) || !a[j + 2]) return;
+      y = Math.round(o.e / (q.p.isPartial ? q.nor(q.p.mi) : 100) * 100); setT(a[j + 1], y + "%"); setT(a[j + 2], a[j + 2].nodeValue.replace(/^(?:로 예산을 넘습니다|에 그칩니다)/, y > 100 ? "로 예산을 넘습니다" : "에 그칩니다"));
     });
     [].forEach.call(box.querySelectorAll(".kpi"), function (k) {
       var key = kpiKey(k), b = k.querySelector(".delta b"), d = b && texts(b)[0], P = q.C[key];
@@ -18528,8 +18838,8 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       var P = /^전월/.test(t.textContent) && place(t); if (!P || typeof P.g !== "boolean") return;
       var v = INK[P.g ? 1 : 0]; if (t.getAttribute("fill") !== v) t.setAttribute("fill", v);
     });
-    var tt = document.querySelector("#tip .t-title"); if (tt) fitTip(tt);
-    /* 카드 풍선은 카드 글을 복사하면서 숫자가 한 번 더 바뀐다 — 카드에 적힌 값으로 */
+    var tt = document.querySelector("#tip .t-title"); if (tt) { fitTip(tt); brandTip(tt); }
+
     if (tt) [].some.call(box.querySelectorAll(".kpi"), function (k) {
       var lb = k.querySelector(".label"); if (!lb || lb.textContent.trim() !== tt.textContent.trim()) return false;
       var at = tt.nextElementSibling;
