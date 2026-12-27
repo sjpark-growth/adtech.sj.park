@@ -384,12 +384,12 @@ window.RESUME = {
         '<b>세팅비 별도</b> — 과거 데이터까지 가져와 원본과 맞추는 첫 세팅은 따로(매체 1개 · 6개월 30만 원부터)',
         '<b>종료 후에도</b> — 계약이 끝나면 마지막 진행일까지의 데이터를 파일로 드립니다',
       ],
-      demo: 'dashboard-demo.html?video&explore&r=1227',
+      demo: 'dashboard-demo.html?video&explore&r=12272',
       /* 대시보드 옆에 붙는 다른 데모 — (2026-09-26) 브리핑룸 · 재고 신호판은 뺐다 */
       demo2: [
       ],
       /* 축소판도 크게 보기(demo)와 같은 주소 — 주소가 다르면 같은 데모(약 1.4MB)를 두 번 받는다(본판 10-17 과 같음, 2026-12-26) */
-      tourSrc: 'dashboard-demo.html?video&explore&r=1227',
+      tourSrc: 'dashboard-demo.html?video&explore&r=12272',
       tour: { duration: 44, chapters: [
         [0, '대행 시 제공되는 퍼포먼스 데이터 대시보드 — 화면의 숫자는 모두 임의 값입니다'],
         [5.6, '운영 구조 모니터 — 채널별 브랜드 키워드 의존도 (히트맵 ↔ 금액 누적)'],

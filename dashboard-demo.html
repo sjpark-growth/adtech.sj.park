@@ -18305,7 +18305,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       if (!/[,.]/.test(m) && KEEP_AFTER.test(after)) return m;
       if (!/[,.]/.test(m) && m.length <= 2 && RULE_AFTER.test(after)) return m;
       if (/^202[4-7]$/.test(m) && !UNIT_AFTER.test(after)) return m;
-      return VIDEO ? scramble(m) : MASK;
+      return VIDEO ? (/^100(?:\.0+)?$/.test(m) && (m.length > 3 || after.charAt(0) === "%") ? "9" + scramble("7" + m.slice(3)) : scramble(m)) : MASK;
     });
   }
   function skip(node) {
@@ -18320,7 +18320,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   function doText(n) {
     if (skip(n)) return;
     if (VIDEO && done && done.has(n) && n.__v === n.nodeValue) return;
-    var v = n.nodeValue, m = maskText(v);
+    var v = n.nodeValue, m = fitText(v, n.parentNode);
     if (m !== v) n.nodeValue = m;
     if (VIDEO && done) { done.add(n); n.__v = n.nodeValue; }
   }
@@ -18348,8 +18348,199 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   function setT(n, v) { if (!n || n.nodeValue === v) return; if (done) done.add(n); n.__v = v; n.nodeValue = v; }
   function num(x) { return parseFloat(String(x).replace(/,/g, "")); }
   function texts(el) { var a = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n; while ((n = w.nextNode())) a.push(n); return a; }
+  /* (2026-12-27) 임의 값끼리 셈이 맞게 — 숫자를 하나씩 따로 바꾸기 때문에 광고비 × ROAS = 매출, 지난달 대비, 집행률, 예산이 서로 어긋나던 것.
+     달마다 「화면에 나오는 임의 값」(광고비 · ROAS · 비중 · 집행률)은 그대로 두고, 거기서 따라 나오는 값(매출 · 지난달 대비 · 월말 예상 · 예산 · 일평균)만 그 임의 값으로 계산해
+     카드 · 월별 흐름 · 매체 표 · 풍선에 똑같이 적는다. 자료의 값은 어느 글자를 바꿀지 찾는 데만 쓰고 화면에 적지 않는다 */
+  var DK = null, SH = null, TYPED = {}, INK = ["var(--crit-ink, #a02c2c)", "var(--good-ink)"];
+  function won(s) { var x = /^([\d,.]+)(억|만)?$/.exec(s); return x ? num(x[1]) * (x[2] === "억" ? 1e8 : x[2] === "만" ? 1e4 : 1) : null; }
+  function comma(n) { return Math.round(n).toLocaleString("ko-KR"); }
+  function short(n) { return n >= 1e8 ? (n / 1e8).toFixed(2) + "억" : n >= 1e4 ? comma(n / 1e4) + "만" : comma(n); }
+  function arrow(v, dec, unit) { var a = Math.abs(v).toFixed(dec), z = +a === 0; return (z ? "" : v > 0 ? "▲" : "▼") + (dec ? a : comma(+a)) + unit; }
+  function shown(t) {                                          /* 화면에 나오는 임의 값 — 끝자리는 큰 표에 나오는 임의 숫자에서(반올림하면 「만 · 억」 글자와 같다) */
+    if (!t) return null; if (!t.any) return { c: 0, r: 0, v: 0, z: true, t: t };
+    var f = window.__dashPV.fmt, c = won(maskText(f.compact(t.cost))), r = num(maskText(f.pr(t.roas)));
+    if (c === null || !isFinite(r)) return null;
+    c += c >= 1e8 ? num(maskText(comma(t.cost))) % 5e5 : c >= 1e4 ? num(maskText(comma(t.cost))) % 5e3 : 0;
+    return { c: c, r: r, v: c * r / 100, t: t };
+  }
+  function gap(a, b, ea, eb) {                                 /* 지난달 대비 [바꿀 글자들, 새 글자, 차이] — 광고비 · 매출은 일평균끼리(%), ROAS 는 차이(%p) */
+    var o = {}; if (!a || !b) return o;
+    [["cost", "c"], ["rev", "v"]].forEach(function (m) {
+      var x = ((a.t[m[0]] / ea) / (b.t[m[0]] / eb) - 1) * 100, y = ((a[m[1]] / ea) / (b[m[1]] / eb) - 1) * 100;
+      if (!isFinite(x)) x = 0;
+      if (!isFinite(y)) y = 0;
+      o[m[0]] = [[arrow(x, 1, "%")], arrow(y, 1, "%"), y];
+    });
+    var x = Math.round((a.t.roas - b.t.roas) * 100), y = a.r - b.r;
+    o.roas = [[arrow(x, 0, "%p"), (x > 0 ? "▲" : x < 0 ? "▼" : "") + Math.abs(x) + "%p"], arrow(y, 0, "%p"), y];
+    [["bdep", "bd"], ["ncore", "nc"]].forEach(function (m) { var x = a[m[1]], y = b[m[1]]; if (x && y) o[m[0]] = [[arrow(x.raw - y.raw, 1, "%p")], arrow(x.v - y.v, 1, "%p"), Math.round((x.v - y.v) * 10) / 10]; });
+    return o;
+  }
+  function each(o, fn) { for (var k in o) o[k][0].forEach(function (x) { fn(k, x, o[k][1], o[k][2]); if (/^0/.test(x)) { fn(k, "▲" + x, o[k][1], o[k][2]); fn(k, "▼" + x, o[k][1], o[k][2]); } }); }
+  function dict() {                                            /* 칸마다 「원래 글자 → 새 글자」 표 — 화면 전체에 쓰면 다른 표의 같은 글자까지 바뀌므로 칸을 아는 자리에만 */
+    var p = window.__dashPV; if (!p || !p.total || !p.fmt) return null;
+    if (DK === p.stamp) return SH;
+    DK = p.stamp; SH = null;
+    try {
+      var s = [], i, mi = p.mi, f = p.fmt, C = {}, N = {}, R = {}, q = { p: p, s: s, C: C, N: N, R: R };
+      ["cost", "rev", "roas", "exec", "bdep", "ncore", "tot", "sum", "pace"].forEach(function (k) { C[k] = { d: {} }; });
+      var pct = function (x) { return x === null || x === undefined || !isFinite(x) ? null : { raw: x, v: num(maskText(x.toFixed(1))) }; };
+      for (i = 0; i <= p.latest; i++) {
+        s[i] = shown(p.total(i)); if (!s[i]) continue;
+        s[i].bd = pct(p.brandDep && p.brandDep(i)); s[i].nc = pct(p.nonCore && p.nonCore(i));
+        R[i] = { d: {} }; R[i].d[f.compact(s[i].t.rev)] = short(s[i].v);
+      }
+      q.nor = function (i) { var y = p.months[i].split("-"); return Math.min(100, p.elapsed(i) / new Date(+y[0], +y[1], 0).getDate() * 100); };   /* 정상 지점은 날짜로(17일 ÷ 31일) */
+      var c = s[mi], b = q.pre = mi ? s[mi - 1] : null, T = C.tot; q.now = c;
+      if (c) {
+        C.rev.d[f.compact(c.t.rev)] = short(c.v); C.cost.d[comma(c.t.cost / p.elCur)] = comma(c.c / p.elCur);
+        T.d[comma(c.t.cost)] = comma(c.c); T.d[comma(c.t.rev)] = comma(c.v);
+        if (c.z || b && b.z) C.roas.d["0%"] = T.d["0%"] = "0%";            /* 광고를 하지 않은 달은 매체 표에 「—」로 나온다 — 0 은 0 으로 */
+        if (b) each(gap(c, b, p.elCur, p.elapsed(mi - 1)), function (k, x, y, v) {
+          C[k].d[x] = y; C[k].g = v === 0 || k === "cost" ? null : (v > 0) !== (k === "bdep");
+          if (k === "cost" || k === "roas") C.sum.d[x] = y;
+          if (k === "roas") { T.d[x] = y; T.g = C.roas.g; }
+        });
+      }
+      if (p.isPartial) C.pace.d[p.normal.toFixed(1) + "%"] = q.nor(mi).toFixed(1) + "%";
+      var A = p.nets ? p.nets(mi) : [], B = p.nets && mi ? p.nets(mi - 1) : [];
+      var used = function (raw, a) {                           /* 예산이 있는 매체에 쓴 돈 — 총 광고비와 같으면 같게, 넘지 않게 */
+        var v = raw ? won(maskText(f.compact(raw))) : 0, r1 = function (n) { return (n / p.budTotal * 100).toFixed(1); }; return a && (v > a.c || r1(raw) === r1(a.t.cost)) ? a.c : v;
+      };
+      if (p.budTotal > 0) {                                    /* 쓴 돈 ÷ 예산 = 집행률 */
+        var e = q.e = num(maskText(p.execRate.toFixed(1))), sp = used(p.budSpent, c), bt, was = 0;
+        if (!sp) { e = q.e = 0; C.exec.d["0"] = "0"; C.exec.d["0.0"] = "0.0"; C.exec.d["0.0%"] = "0.0%"; }
+        bt = sp > 0 && e > 0 ? sp / e * 100 : won(maskText(f.compact(p.budTotal)));
+        C.exec.d[f.compact(p.budSpent)] = short(sp); C.exec.d[f.compact(p.budTotal)] = T.d[f.compact(p.budTotal)] = short(bt);
+        if (c) T.d[(c.t.cost / p.budTotal * 100).toFixed(1) + "%"] = (c.c / bt * 100).toFixed(1) + "%";
+        A.forEach(function (x, k) { if (x.budget > 0 && B[k] && !/합계 밖/.test(x.plat || "")) was += B[k].cost || 0; });
+        if (b) q.de = arrow(e - (used(was, b) ? num(maskText((was / p.budTotal * 100).toFixed(1))) : 0), 1, "%p");   /* 지난달 카드에 나오는 집행률과의 차이 */
+        if (p.isPartial && p.proj) C.exec.d[p.proj.toFixed(1) + "%"] = (e / q.nor(mi) * 100).toFixed(1) + "%";
+      } else C.exec.d["0"] = "0", C.exec.d["0.0%"] = "0.0%";   /* 예산 미입력 */
+      A.forEach(function (x, k) {
+        var a = shown(x), o = N[x.name] = { d: {} }; if (!a || a.z) return;
+        o.d[comma(x.cost)] = comma(a.c); o.d[comma(x.rev)] = comma(a.v);
+        if (x.budget > 0) { var e = num(maskText((x.cost / x.budget * 100).toFixed(1))); if (f.compact(x.cost) === f.compact(x.budget)) o.d[(x.cost / x.budget * 100).toFixed(1) + "%"] = "100.0%"; else if (e > 0 && a.c > 0) o.d[f.compact(x.budget)] = short(a.c / e * 100); }
+        each(gap(a, shown(B[k]), 1, 1), function (m, x, y) { if (m === "roas") o.d[x] = y; });
+      });
+      SH = q;
+    } catch (e) { SH = null; }
+    return SH;
+  }
+  function kpiKey(k) { var t = ((k && k.querySelector(".label")) || {}).textContent || ""; return /^총 광고비/.test(t) ? "cost" : /^내부 전환매출/.test(t) ? "rev" : /^통합 ROAS/.test(t) ? "roas" : /^예산 집행률/.test(t) ? "exec" : /^브랜드 키워드/.test(t) ? "bdep" : /^주력 품목/.test(t) ? "ncore" : ""; }
+  function place(el) {                                         /* 이 글자가 놓인 칸의 표 — 카드 · 매체 줄 · 차트 · 큰 표 · 페이스 */
+    if (!el || !el.closest) return null;
+    var k = el.closest("#kpis .kpi, .mg-row, #v265viz, #mediaBody tr, .col-pace, #tip"), m, C; if (!k || !dict()) return null;
+    C = SH.C;
+    if (k.classList.contains("kpi")) return C[kpiKey(k)] || null;
+    if (k.nodeName === "TR" ? /\b(total|allref)\b/.test(k.className) : k.classList.contains("tot")) return C.tot;
+    if (k.nodeName === "TR" || k.classList.contains("mg-row")) { m = k.querySelector(k.nodeName === "TR" ? ".chan b" : ".mg-nm"); return !/subrow|kkhead/.test(k.className) && m && m.firstChild && SH.N[(m.firstChild.nodeValue || "").replace(/ 합계$/, "")] || null; }
+    if (k.id === "tip") return /정상 페이스/.test(k.textContent) ? C.pace : null;
+    if (k.id !== "v265viz") return C.pace;
+    if (el.closest(".vz-sum")) return C.sum;
+    if (!el.hasAttribute("data-vk")) return null;
+    m = k.querySelector('.modesw [aria-pressed="true"]'); m = m && m.getAttribute("data-m");
+    return /^전월/.test(el.textContent) ? C[m] || null : m === "rev" ? SH.R[el.getAttribute("data-vk")] || null : null;
+  }
+  function flip(el) {                                          /* 화살표가 뒤집히면 좋고 나쁨 색도 */
+    var c = el.getAttribute("class") || "", up = /good-ink/.test(el.getAttribute("fill")), n = c.replace(/(^|\s)(up|down|dn)(?=\s|$)/, function (m, a, w) { return a + (w !== "up" ? "up" : /(^|\s)d(\s|$)/.test(c) ? "dn" : "down"); });
+    if (n !== c) el.setAttribute("class", n);
+    if (/(good|crit)-ink/.test(el.getAttribute("fill"))) el.setAttribute("fill", INK[up ? 0 : 1]);
+  }
+  function fitText(s, el) {
+    var P = VIDEO && s && /\d/.test(s) ? place(el) : null, D = P && P.d; if (!D) return maskText(s);
+    var hit = [], t = s.replace(/[▲▼]?\d[\d,]*(?:\.\d+)?(?:억|만|%p|%)?/g, function (x) {
+      if (!Object.prototype.hasOwnProperty.call(D, x)) return x;
+      if (/[▲▼]/.test(x) && /[▲▼]/.test(D[x])) { if (x.charAt(0) !== D[x].charAt(0)) flip(el); if (el.nodeName === "TD" && el.style.color) el.style.color = INK[D[x].charAt(0) === "▲" ? 1 : 0]; }
+      hit.push(D[x]); return "\ue000";
+    });
+    t = maskText(t);
+    return hit.length ? t.replace(/\ue000/g, function () { return hit.shift(); }) : t;
+  }
+  function fitTip(tt) {                                        /* 월별 흐름의 달 풍선 — 그 달 카드와 같은 값으로 */
+    var x = /^(\d\d)년 (\d+)월 · (광고비|내부 전환매출|통합 ROAS|브랜드 키워드 비중|주력 품목 외 비중)/.exec(tt.textContent); if (!x) return;
+    var i = SH.p.months.indexOf("20" + x[1] + "-" + ("0" + x[2]).slice(-2)), a = SH.s[i], p = SH.p, m = { "광": "cost", "내": "rev", "통": "roas", "브": "bdep", "주": "ncore" }[x[3].charAt(0)], v = a && (m === "cost" ? a.c : a.v);
+    if (!a) return;
+    [].forEach.call(tt.parentNode.querySelectorAll(".t-row"), function (r) {
+      var k = r.querySelector(".k"), el = r.querySelector(".v"), n = el && texts(el)[0], w = k && k.textContent, g; if (!n || !/\d/.test(n.nodeValue)) return;
+      if (w === "월 합계") setT(n, short(v) + "원");
+      else if (w === "일평균") setT(n, short(v / p.elapsed(i)) + "원");
+      else if (w === "월말 예상") setT(n, short(v / SH.nor(i) * 100) + "원");
+      else if (w === "전월 대비" || w === "전년 동월 대비") {
+        x = i - (w === "전월 대비" ? 1 : 12); g = gap(a, SH.s[x], p.elapsed(i), p.elapsed(x))[m]; if (!g) return;
+        setT(n, g[1]); if (g[2]) { g = INK[(g[2] > 0) !== (m === "bdep") ? 1 : 0]; if (el.style.color !== g) el.style.color = g; }
+      }
+    });
+  }
+  /* 목표 · 예산 입력칸(큰 표 · 「브랜드 목표값」 창)도 임의 값으로 — 방문자가 직접 친 값은 그대로 두고, 창에서 저장할 때 손대지 않은 칸은 원래 값으로 되돌려 저장한다 */
+  function cell(t) { return (t.dataset.row || t.dataset.t || "") + "|" + (t.dataset.key || t.dataset.b || ""); }
+  function plain(v) { return String(v).replace(/,/g, ""); }
+  function fitInput(t) {
+    if (t.__fit || t === document.activeElement) return;
+    t.__fit = true; if (t.value && TYPED[cell(t)] !== plain(t.value)) { t.__was = t.value; t.value = t.__now = maskText(t.value); }
+    if (/\d/.test(t.placeholder)) t.placeholder = maskText(t.placeholder);
+  }
+  if (VIDEO) {
+    document.addEventListener("input", function (e) { var t = e.target; if (t && t.classList && (t.classList.contains("tin") || t.classList.contains("btin"))) { TYPED[cell(t)] = plain(t.value); t.__was = null; } }, true);
+    document.addEventListener("click", function (e) {
+      if (!e.target || e.target.id !== "btSave") return;
+      var x = [].filter.call(document.querySelectorAll("#modalBody .btin"), function (t) { return t.__was && t.value === t.__now; });
+      x.forEach(function (t) { t.value = t.__was; }); setTimeout(function () { x.forEach(function (t) { t.value = t.__now; }); }, 0);
+    }, true);
+  }
+  function fitTable() {                                        /* 큰 표 — 목표 · 예산 입력칸도 임의 값으로, 매출 · 증감 · 정상 대비 · 목표 대비는 그 줄에 보이는 칸끼리 셈 */
+    [].forEach.call(document.querySelectorAll("#mediaBody input.tin, #modalBody .btin"), fitInput);
+    var say = function (el) { var n = el && texts(el)[0]; return n && /\d/.test(n.nodeValue) ? n : null; }, ref = SH.p.isPartial ? SH.nor(SH.p.mi) : 100;
+    [].forEach.call(document.querySelectorAll("#mediaBody tr"), function (tr) {   /* 2 광고비 · 3 예산 · 4 집행률 · 5 매출 · 6 ROAS · 7 지난달 ROAS · 8 증감 · 10 목표 대비 */
+      var x = tr.cells; if (x.length < 9) return;
+      var cost = say(x[2]), rev = say(x[5]), v = say(x[6].querySelector(".val")), was = say(x[7]), n = say(x[8]), e = say(x[4].querySelector(".val")), g = x[4].querySelector(".execgap"), a = v ? num(v.nodeValue) : NaN, w, b;
+      if (cost && rev && v) setT(rev, comma(num(cost.nodeValue) * a / 100));
+      if (v && was && n) { b = a - num(was.nodeValue); setT(n, arrow(b, 0, "%p")); w = INK[b >= 0 ? 1 : 0]; if (x[8].style.color !== w) x[8].style.color = w; }
+      if (e && g && say(g)) {
+        b = num(e.nodeValue); setT(say(g), "(" + arrow(b - ref, 1, "%p") + ")"); w = b / ref > 1.1 ? 0 : b / ref < 0.9 ? 1 : 2;
+        v = ["var(--crit-ink)", "var(--mid-ink)", "var(--good-ink)"][w]; if (g.style.color !== v) g.style.color = v;
+        if (cost && b > 0 && !/total/.test(tr.className) && say(x[3])) setT(say(x[3]), short(num(cost.nodeValue) / b * 100) + "원");
+      }
+      var d = tr.querySelector("td.tdelta"), t = tr.querySelector('input.tin[type="number"]'), q; n = say(d); if (!t || !n || !isFinite(a)) return;
+      g = num(t.value || t.placeholder); b = g * (/부가세 포함/.test(t.title) ? 1.1 : 1); q = a / b; if (!isFinite(q)) return;
+      setT(n, arrow(a - b, 0, "%p")); w = q >= 1 ? 0 : q >= 0.9 ? 1 : 2;
+      v = ["var(--good-ink)", "var(--mid-ink)", "var(--crit-ink)"][w]; if (d.style.color !== v) d.style.color = v;
+      v = d.title.replace(/^목표 대비 [\d,.]+% — (?:좋음|보통|주의)/, "목표 대비 " + (q * 100).toFixed(1) + "% — " + ["좋음", "보통", "주의"][w]).replace(/목표 [\d,.]+%는(.*)× [\d.]+ = [\d,.]+%/, function (m, x) { return "목표 " + comma(g) + "%는" + x + "× 1.1 = " + comma(b) + "%"; }); if (v !== d.title) { (d.__ma || (d.__ma = {})).title = v; d.title = v; }
+    });
+  }
+  function fitCards() {                                        /* 판단 문장 · 집행률의 지난달 대비 · 카드 풍선 */
+    var box = document.getElementById("kpis"), line = document.getElementById("todayLine"); if (!box || !dict()) return;
+    fitTable();
+    var q = SH, df = q.now && q.pre ? q.now.r - q.pre.r : null;
+    if (line && !line.hidden) texts(line).forEach(function (n) {
+      var s = n.nodeValue;
+      if (q.e !== undefined) s = s.replace(/예산의 [\d,.]+%를 썼습니다/, "예산의 " + Math.round(q.e) + "%를 썼습니다");
+      if (q.p.isPartial) s = s.replace(/\(정상 [\d,.]+%\)/, "(정상 " + Math.round(q.nor(q.p.mi)) + "%)");
+      if (df !== null) s = s.replace(/보다 (?:좋아졌|나빠졌)습니다/, "보다 " + (df > 0 ? "좋아졌" : "나빠졌") + "습니다");
+      setT(n, s);
+    });
+    [].forEach.call(box.querySelectorAll(".kpi"), function (k) {
+      var key = kpiKey(k), b = k.querySelector(".delta b"), d = b && texts(b)[0], P = q.C[key];
+      if (P && P.g !== undefined && P.g !== null && b && b.className !== (P.g ? "up" : "down")) b.className = P.g ? "up" : "down";
+      if (key === "exec" && d && q.de && /%p$/.test(d.nodeValue)) setT(d, q.de);
+    });
+    [].forEach.call(document.querySelectorAll("#v265viz svg text"), function (t) {
+      var P = /^전월/.test(t.textContent) && place(t); if (!P || typeof P.g !== "boolean") return;
+      var v = INK[P.g ? 1 : 0]; if (t.getAttribute("fill") !== v) t.setAttribute("fill", v);
+    });
+    var tt = document.querySelector("#tip .t-title"); if (tt) fitTip(tt);
+    /* 카드 풍선은 카드 글을 복사하면서 숫자가 한 번 더 바뀐다 — 카드에 적힌 값으로 */
+    if (tt) [].some.call(box.querySelectorAll(".kpi"), function (k) {
+      var lb = k.querySelector(".label"); if (!lb || lb.textContent.trim() !== tt.textContent.trim()) return false;
+      var at = tt.nextElementSibling;
+      [].map.call(k.querySelectorAll(".delta, .sub-note"), function (x) { return x.textContent.replace(/\u00a0/g, " ").trim(); }).filter(function (x) { return x; })
+        .forEach(function (x) { if (at && texts(at).length === 1) setT(texts(at)[0], x); at = at && at.nextElementSibling; });
+      return true;
+    });
+  }
   function fitWords() {
     if (!VIDEO || !done) return;
+    fitCards();
     var el = document.getElementById("todayLine"), t, m, i;
     if (el && !el.hidden) {
       t = texts(el);
