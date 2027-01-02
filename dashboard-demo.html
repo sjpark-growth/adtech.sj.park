@@ -1,4 +1,26 @@
-<!doctype html><!-- psj-notice: © 2026 박성준 (Seongjoon Park). All rights reserved. 박성준 포트폴리오의 데모입니다 — 화면 · 코드 · 구성을 허락 없이 복제 · 재사용 · 재배포할 수 없습니다. Portfolio demo by Seongjoon Park: copying, reusing or redistributing its design or code without permission is not allowed. --><html lang="ko"><head><title>퍼포먼스 대시보드 — DEMO</title><meta name="robots" content="noindex, nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style> #mgLock, #mgBody, [data-erpv="margin"], #go-margin { display: none !important; }</style></head><body>
+<!doctype html><!-- psj-notice: © 2026 박성준 (Seongjoon Park). All rights reserved. 박성준 포트폴리오의 데모입니다 — 화면 · 코드 · 구성을 허락 없이 복제 · 재사용 · 재배포할 수 없습니다. Portfolio demo by Seongjoon Park: copying, reusing or redistributing its design or code without permission is not allowed. --><html lang="ko"><head><title>퍼포먼스 대시보드 — DEMO</title><meta name="robots" content="noindex, nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style> #mgLock, #mgBody, [data-erpv="margin"], #go-margin { display: none !important; }</style><style>
+@media (max-width: 640px) {
+  body .chart-h:has(> #roasH3) > #roasH3, body .chart-h:has(> #roasH3) > .hint { flex: 0 1 auto; white-space: normal; }
+  body .ctlbar, body .ctlbar > .controls { grid-template-columns: minmax(0, 1fr); }
+  body .dstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body #v338 .v3-split > div { min-width: 0; }
+  body #v338 .v3with { flex: 0 1 auto; }
+}
+@media (max-width: 430px) {
+  body .v265mg .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
+  body .v265mg .mg-v { text-align: right; }
+}
+@media (max-width: 379px) {
+  body .v265viz .modesw { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  body .v265viz .modesw button { padding-left: 6px; padding-right: 6px; }
+  body .dstat { padding-left: 9px; padding-right: 9px; }
+}
+@media (max-width: 339px) {
+  body .v265viz .modesw button { padding-left: 4px; padding-right: 4px; font-size: 11px; }
+  body .dstat .v { font-size: 22px; }
+}
+</style>
+</head><body>
 <meta name="claude:search" content="외부몰 광고 매체별 광고비 · 매출 · ROAS 를 월별 · 일별로 보는 성과 대시보드입니다. 매체별 성과 표, 예산 소진 페이스 막대, 채널별 추이 그래프, 일별 효율 조회로 이루어져 있습니다. 광고 성과 리포트, 마케팅 대시보드라고도 부릅니다.">
 
 <style id="dashThemeEarly">html[data-dash-theme="dark"]{background:#0e131a}html[data-dash-theme="dark"]:not([data-dash-ready]) body{visibility:hidden}</style>
@@ -756,7 +778,7 @@
   .datatable table { min-width: 0; }
 
   
-  #modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #modal { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 14px; }
   .modal-back { position: absolute; inset: 0; background: rgba(13,27,42,0.42); }
   .modal-box { position: relative; background: var(--surface); border: 1px solid var(--rule-strong);
                border-radius: 4px; box-shadow: 0 18px 48px rgba(13,27,42,0.22);
@@ -2696,6 +2718,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         <a href="#go-trend">채널별 ROAS/비용 추이</a>
         <a href="#go-pace">예산 소진 페이스</a>
         <a href="#go-fix">월초 고정 경로</a>
+        <a href="#go-split">매출 증감 원인</a>
         <a href="#go-cat4">품목 기여 분해</a>
         <a href="#go-daily">일별 효율 조회</a>
         <a href="#go-dowanom">같은 요일 이상일</a>
@@ -3049,7 +3072,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
           <span class="modesw" id="roasMetric" role="group" aria-label="보는 지표">
             <button type="button" data-k="roas" aria-pressed="true">ROAS</button>
             <button type="button" data-k="cost" aria-pressed="false">비용</button>
-            <button type="button" data-k="rev" aria-pressed="false" title="매체가 주는 전환매출 — 매체별 성과 표의 전환매출과 같은 값입니다(VAT · 수수료 차감 전)">전환매출</button>
+            <button type="button" data-k="rev" aria-pressed="false" title="내부 전환매출 — 매체별 성과 표와 같은 값입니다(VAT 제외 · 수수료 차감)">전환매출</button>
             <button type="button" data-k="davg" aria-pressed="false" class="alt" title="월 광고비를 그 달 날 수로 나눈 하루 평균 — 진행 중인 달은 지금까지 지난 날 수로 나눈 값입니다">비용(일평균)</button>
             <button type="button" data-k="share" aria-pressed="false" class="alt">비용(비중)</button>
             <button type="button" data-k="rshare" aria-pressed="false" class="alt" title="그 달 전 채널 내부 전환매출 합계 대비 채널 몫">매출(비중)</button>
@@ -3063,7 +3086,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
           <button type="button" class="detailbtn" id="roasDetail" aria-pressed="false" title="쿠팡 3P 를 일반 · NCA 로, 네이버를 쇼핑검색 · GFA · 파워링크 · 기타로 나눠 봅니다">세부 매체</button>
           <button type="button" class="detailbtn" id="roasQuarter" aria-pressed="false" title="달마다가 아니라 분기마다 모아서 봅니다 — 효율은 그 분기의 전환매출 합을 광고비 합으로 나눠 다시 셉니다">분기</button>
           <button type="button" class="detailbtn" id="roasGrp" aria-pressed="false" title="줄을 매체가 아니라 품목군(주력 품목 · 주력 품목 외 · 기타)으로 그립니다 — 상품이 붙지 않는 지면은 가를 수 없어 빠집니다">품목군</button>
-          <button type="button" class="detailbtn" id="roasCat" aria-pressed="false" title="줄을 매체가 아니라 품목(A제품 · B제품 · 볼 …)으로 그립니다 — 전 기간 광고비 상위 20개 품목은 따로, 나머지는 「그 밖」 한 줄로 묶습니다. 상품이 붙지 않는 지면은 가를 수 없어 빠집니다">품목별</button>
+          <button type="button" class="detailbtn" id="roasCat" aria-pressed="false" title="줄을 매체가 아니라 품목(A제품 · B제품 · D제품 …)으로 그립니다 — 전 기간 광고비 상위 20개 품목은 따로, 나머지는 「그 밖」 한 줄로 묶습니다. 상품이 붙지 않는 지면은 가를 수 없어 빠집니다">품목별</button>
           <span class="hint">25년 1월 – 26년 12월</span></div>
         <div id="roasChart"></div>
         <div class="legend legend-toggle" id="roasLegend" role="group" aria-label="채널 표시 전환"></div>
@@ -3102,6 +3125,47 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       <p class="fxsum" id="fixSum"></p>
       <div id="fixPath"></div>
       <p class="caption" id="fixCap"></p>
+    </div>
+  </section>
+
+  
+  <style>
+    .tablewrap .sptable tbody td.num { font-size: 15.5px; }
+    .tablewrap .sptable tbody td.c4dr { font-size: 16.5px; padding-right: 6px; }
+    .tablewrap .sptable thead th:nth-child(2) { padding-right: 6px; }
+    .tablewrap .sptable tbody td.spev { font-size: 15px; }
+    .tablewrap .sptable tbody td.spbd { min-width: 132px; width: 170px; padding-left: 10px; padding-right: 10px; }
+    .spbar { position: relative; display: block; width: 100%; height: 12px; }
+    .spbar::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; margin-left: -.5px; background: var(--rule-strong); }
+    .spbar i { position: absolute; top: 1px; height: 10px; min-width: 1px; }
+    .spbar .c, .splgd .c { background: var(--bar-fill); }
+    .spbar .e, .splgd .e { background: var(--navy); }
+    html[data-dash-theme="dark"] .spbar .c, html[data-dash-theme="dark"] .splgd .c { background: #4a7cbe; }
+    html[data-dash-theme="dark"] .spbar .e, html[data-dash-theme="dark"] .splgd .e { background: #d6e4f7; }
+    .spbar i, .spbar::before, .splgd i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .splgd { font-weight: 500; }
+    .splgd i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; }
+    .splgd i.e { margin-left: 10px; }
+    .fxsum .c4n { color: inherit; }
+    .splink { margin: 10px 2px 0; font-size: 12.5px; }
+    .splink a { color: var(--s1); }
+    @media (max-width: 640px) {
+      .sptable .spw { display: none; }
+      .tablewrap .sptable thead th { font-size: 12px; padding: 7px 5px; }
+      .tablewrap .sptable tbody td, .tablewrap .sptable tbody td.num, .tablewrap .sptable tbody td.c4dr { font-size: 14px; padding: 7px 5px; }
+      .tablewrap .sptable tbody td.c4mv { font-size: 13px; white-space: nowrap; padding-right: 14px; }
+    }
+  </style>
+  <section>
+    <div class="sechead" id="go-split">
+      <h2>매출 증감 원인 분해</h2>
+      <span class="note" id="splitHint">일평균 매출이 왜 늘고 줄었는지 광고비 몫과 효율 몫으로 나눔</span>
+    </div>
+    <div class="card" id="splitCard">
+      <p class="fxsum" id="splitSum"></p>
+      <div id="splitBox"></div>
+      <p class="splink" id="splitMore"></p>
+      <p class="caption" id="splitCap"></p>
     </div>
   </section>
 
@@ -5162,6 +5226,73 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     none: "var(--rule-strong)"
   };
 
+  /* split a906b4f2 */
+  var SalesSplit = (function () {
+    "use strict";
+    function lm(a, b) { return Math.abs(a - b) <= 1e-9 * Math.max(a, b) ? (a + b) / 2 : (a - b) / Math.log(a / b); }
+    function pos() { for (var i = 0; i < arguments.length; i++) if (!(arguments[i] > 0) || !isFinite(arguments[i])) return false; return true; }
+    function split(g) {
+      var ds = g.s1 - g.s0, r = { ds: ds, s0: g.s0, s1: g.s1, e0: g.e0, e1: g.e1, mode: "two", block: "", parts: [] };
+      if (!(g.e0 > 0) && !(g.e1 > 0)) { r.mode = "none"; r.parts = [{ k: "etc", v: ds }]; return r; }
+      if (!(g.e0 > 0)) { r.mode = "start"; r.parts = [{ k: "start", v: ds }]; return r; }
+      if (!(g.e1 > 0)) { r.mode = "stop"; r.parts = [{ k: "stop", v: ds }]; return r; }
+      var cost = (g.e1 - g.e0) * g.s0 / g.e0;
+      r.parts = [{ k: "cost", v: cost }, { k: "eff", v: ds - cost }];
+      if (!g.items || !g.items.length) { r.block = "noitems"; return r; }
+      var t = { e0: 0, r0: 0, k0: 0, o0: 0, e1: 0, r1: 0, k1: 0, o1: 0 }, miss0 = 0, miss1 = 0;
+      g.items.forEach(function (x) {
+        for (var f in t) t[f] += x[f] || 0;
+        if (x.k0 > 0 && !(x.o0 > 0)) miss0 += x.e0 || 0;
+        if (x.k1 > 0 && !(x.o1 > 0)) miss1 += x.e1 || 0;
+      });
+      if (!pos(t.e0, t.r0, t.k0, t.o0, t.e1, t.r1, t.k1, t.o1, g.s0, g.s1)) { r.block = "zero"; return r; }
+      var c0 = t.e0 / g.e0, c1 = t.e1 / g.e1, b0 = 1, b1 = 1, other = null;
+      if (g.full) {
+        if (c0 < 0.9 || c0 > 1.1 || c1 < 0.9 || c1 > 1.1) { r.block = "cover"; return r; }
+        b0 = t.r0 / g.s0; b1 = t.r1 / g.s1;
+        if (Math.abs(Math.log(b1 / b0)) > 0.15) { r.block = "basis"; return r; }
+      } else {
+        other = { e0: g.e0 - t.e0, e1: g.e1 - t.e1, s0: g.s0 - t.r0, s1: g.s1 - t.r1 };
+        if (c0 < 0.4 || c1 < 0.4 || !pos(other.e0, other.e1, other.s0, other.s1)) { r.block = "cover"; return r; }
+      }
+      if (miss0 / t.e0 > 0.15 || miss1 / t.e1 > 0.15) { r.block = "missing"; return r; }
+      var cpc = 0, cvr = 0, aov = 0, w = 0, lc = 0, lv = 0, la = 0, keep0 = 0, keep1 = 0, turn = 0, n = 0;
+      g.items.forEach(function (x) {
+        if (!pos(x.e0, x.r0, x.k0, x.o0, x.e1, x.r1, x.k1, x.o1)) {
+          turn += (x.r1 || 0) / b1 - (x.r0 || 0) / b0 - ((x.e1 || 0) - (x.e0 || 0)) * g.s0 / g.e0; return;
+        }
+        var s0 = x.r0 / b0, s1 = x.r1 / b1, wi = x.e1 * lm(s1 / x.e1, s0 / x.e0);
+        var a = Math.log((x.e1 / x.k1) / (x.e0 / x.k0)), v = Math.log((x.o1 / x.k1) / (x.o0 / x.k0)), o = Math.log((s1 / x.o1) / (s0 / x.o0));
+        cpc -= wi * a; cvr += wi * v; aov += wi * o; w += wi; lc += wi * a; lv += wi * v; la += wi * o; keep0 += x.e0; keep1 += x.e1; n++;
+      });
+      if (!n || keep0 / t.e0 < 0.5 || keep1 / t.e1 < 0.5) { r.block = "churn"; return r; }
+      var oth = other ? other.s1 - other.s0 - (other.e1 - other.e0) * other.s0 / other.e0 : 0;
+      r.mode = "full";
+      r.parts = [{ k: "cost", v: cost }, { k: "mix", v: ds - cost - cpc - cvr - aov - oth }, { k: "cpc", v: cpc }, { k: "cvr", v: cvr }, { k: "aov", v: aov }];
+      if (other) r.parts.push({ k: "other", v: oth });
+      r.same = { cpc: Math.exp(lc / w) - 1, cvr: Math.exp(lv / w) - 1, aov: Math.exp(la / w) - 1 };
+      r.avg = { cpc0: t.e0 / t.k0, cpc1: t.e1 / t.k1, cvr0: t.o0 / t.k0, cvr1: t.o1 / t.k1, aov0: t.r0 / t.o0, aov1: t.r1 / t.o1 };
+      r.flow = { turn: turn, out: other ? (other.e1 - other.e0) * (other.s0 / other.e0 - g.s0 / g.e0) : 0 }; r.flow.move = r.parts[1].v - turn - r.flow.out;
+      r.cover = [c0, c1]; r.n = n;
+      return r;
+    }
+    function sum(list) {
+      var m = {}, r = { ds: 0, s0: 0, s1: 0, e0: 0, e1: 0, mode: "sum", parts: [] };
+      list.forEach(function (x) { ["ds", "s0", "s1", "e0", "e1"].forEach(function (f) { r[f] += x[f] || 0; }); x.parts.forEach(function (p) { m[p.k] = (m[p.k] || 0) + p.v; }); });
+      ["cost", "eff", "mix", "cpc", "cvr", "aov", "other", "start", "stop", "etc"].forEach(function (k) { if (m[k] !== undefined) r.parts.push({ k: k, v: m[k] }); });
+      return r;
+    }
+    function pick(r, flat) {
+      var ds = r.ds, up = ds >= 0, same = [], opp = [], a = 0, b = 0;
+      r.parts.forEach(function (p) { if (Math.abs(p.v) < 1e-9) return; if ((p.v >= 0) === up) { same.push(p); a += Math.abs(p.v); } else { opp.push(p); b += Math.abs(p.v); } });
+      var by = function (x, y) { return Math.abs(y.v) - Math.abs(x.v); }; same.sort(by); opp.sort(by);
+      var o = { up: up, same: same, opp: opp, lead: same[0] || null, against: opp[0] || null, share: a > 0 && same[0] ? Math.abs(same[0].v) / a : 0, offset: a > 0 && b >= a * 0.5 };
+      o.type = r.s0 > 0 && Math.abs(ds) / r.s0 < (flat === undefined ? 0.03 : flat) ? "flat" : !same.length ? "flat" : o.offset ? "offset" : o.share >= 0.4 ? "lead" : "spread";
+      return o;
+    }
+    return { split: split, sum: sum, pick: pick, lm: lm };
+  })();
+
   function renderPeriod() {
     var mi = periodMi, prev = mi - 1;
     var cur = agg(tgtChan(), mi);
@@ -5614,6 +5745,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     })();
     drawRebal();
     drawFixPath();
+    drawSplit();
     drawCat4();
     drawGfaProd();
 
@@ -5945,7 +6077,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
           b7.push('<span class="gpc">방문 · 전환율 · 객단가 · 방문당 매출 · 효율 지수는 스토어 방문 자료(주별)라 7일 보기에선 「—」 — 2 · 4 · 8주 단추에서 봅니다.</span>');
           sumEl.innerHTML = b7.join("<br>");
         }
-        if (cap) cap.innerHTML = '<b>적용 기준</b>: A브랜드 스마트스토어 GFA(계정 25777) · 네이버 광고 「상품 성과 보고서」 일별 장부 · <b>자료 기준일 ' + Q.asof + '</b> · 최근 7일 ' + DL1 + ' vs 직전 7일 ' + DL0 + ' · 광고비 VAT 포함 · ROAS = 구매 전환매출 ÷ 광고비(<b>매체 기준 · 장바구니 전환 제외 · 내부 ROAS 아님</b>) · 분류 = 주별 칸과 같음 · 상품 = 14일 광고비 상위 ' + (Q.sku || []).length + '개(전체 ' + (Q.nsku || 0) + '개). ' +
+        if (cap) cap.innerHTML = '<b>적용 기준</b>: A브랜드 스마트스토어 GFA · 네이버 광고 「상품 성과 보고서」 일별 장부 · <b>자료 기준일 ' + Q.asof + '</b> · 최근 7일 ' + DL1 + ' vs 직전 7일 ' + DL0 + ' · 광고비 VAT 포함 · ROAS = 구매 전환매출 ÷ 광고비(<b>매체 기준 · 장바구니 전환 제외 · 내부 ROAS 아님</b>) · 분류 = 주별 칸과 같음 · 상품 = 14일 광고비 상위 ' + (Q.sku || []).length + '개(전체 ' + (Q.nsku || 0) + '개). ' +
           '<b>읽는 법</b>: 파랑 = 합계 ROAS의 1.2배 이상 · 빨강 = 0.8배 미만 · 막대 = 일별 구매(파랑 최근 7일 · 회색 직전 7일). <b>한계</b>: 최근 1~2일 구매는 늦게 더 잡힐 수 있습니다(같은 날을 다시 받으면 덮어씀) · 매일 데일리 때 담당자 다운로드(빠지면 PAD)로 쌓입니다.';
         window.__dashGfaProd = { lv: st.lv, w: "d7", asof: Q.asof, miss: (Q.miss || []).length, rows: qrows.length, tot: { a1: QT.a1, a0: QT.a0, r1: QT.r1, r0: QT.r0, ro1: QT.ro1, ro0: QT.ro0 } };
         return;
@@ -6017,7 +6149,166 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         (AD ? AD.got.length + '주(' + md(AD.got[0]) + ' 주부터)' : '자료 없음') + ' — 11/16 주 이전은 상품 성과 보고서 다운로드 파일(일자별 · 12/17 채움)로, 그 뒤는 주 1회(월요일) PAD 「GFA 상품 광고 수집」으로 쌓입니다 · 「(n주)」 = 그 기간 중 자료 있는 주만 · ROAS 증감은 두 기간 모두 자료가 있을 때만.';
       window.__dashGfaProd = { lv: st.lv, w: N, tot: { s1: T.s1, s0: T.s0, cv1: T.cv1, cv0: T.cv0 }, rows: rows.length, ad: { a1: TA.a1, r1: TA.r1, n1: TA.n1, ro1: TA.ro1, ro0: TA.ro0 } };
     }
-    function drawCat4() {
+    function drawSplit() {
+      var box = $("splitBox"); if (!box) return;
+      var cap = $("splitCap"), hint = $("splitHint"), sumEl = $("splitSum"), more = $("splitMore");
+      window.__dashSplit = null;
+      function none(msg) { box.innerHTML = '<p class="rbnone">' + msg + '</p>'; [cap, sumEl, hint, more].forEach(function (x) { if (x) x.textContent = ""; }); }
+      if (prev < 0) { none(monthLabel(mi) + "은 비교할 전달 자료가 없습니다."); return; }
+      var D1 = Math.max(1, elCur), D0 = isPartial ? Math.min(D1, elPre) : elPre, cut = D0 < elPre, F = nFac();
+      var L0 = monthLabelRel(prev, mi), L1 = monthLabel(mi), early = isPartial && D1 <= 4, live = isPartial && DAYS_ELAPSED < DAYS_IN_MONTH;
+      var LATE = { kur: 7, gfa: 2, pyc: 1 };
+      function first(m) { return Math.round((new Date(+MONTHS[m].slice(0, 4), +MONTHS[m].slice(5) - 1, 1) - DATES[0]) / 864e5); }
+      function adds(k, f, i, n) { var a = DAILY[k] && DAILY[k][f], t = 0, j; if (!a) return 0; for (j = 0; j < n; j++) t += a[i + j] || 0; return t; }
+      function ratio(k) {
+        if (!cut) return { c: 1, v: 1 };
+        var i = first(prev), c = adds(k, "cost", i, elPre), v = adds(k, "rev", i, elPre), r = c > 0 ? adds(k, "cost", i, D0) / c : D0 / elPre;
+        return { c: r, v: v > 0 ? adds(k, "rev", i, D0) / v : r };
+      }
+      function onRate(ks, i, n) { var c = 0, j; for (j = 0; j < n; j++) if (ks.some(function (k) { return DAILY[k] && DAILY[k].cost && DAILY[k].cost[i + j] > 0; })) c++; return c / n; }
+      function onShift(ks) {
+        if (bvOn() && ![prev, mi].every(function (m) { var a = agg(ks, m).cost, b = agg(ks, m, true).cost; return !(b > 0) || a >= b * 0.9; })) return 0;
+        var a = onRate(ks, first(prev), D0), b = onRate(ks, first(mi), D1);
+        return a > 0 && b > 0 && Math.min(a, b) < 0.7 && Math.abs(b - a) >= 0.15 ? Math.log(b / a) : 0;
+      }
+      var inTot = {}, seen = {}, nets = [];
+      tgtChan().forEach(function (k) { if (CHANNELS[k]) inTot[k] = 1; });
+      netList().concat([{ name: "그 밖", keys: Object.keys(inTot) }]).forEach(function (n) {
+        var ks = (n.keys || []).filter(function (k) { return inTot[k] && !seen[k]; }); if (!ks.length) return;
+        ks.forEach(function (k) { seen[k] = 1; });
+        nets.push({ name: n.name, keys: ks, on: onShift(ks), part: ks.map(ratio), late: ks.filter(function (k) { return LATE[k] && (isPartial || (mi === LATEST_MI - 1 && DAYS_ELAPSED < LATE[k])); }) });
+      });
+      function raw(n, k, m) { var v = chanAt(k, m); return v ? { c: v.cost, e: v.eff, v: (v.rev || 0) * F } : { c: 0, e: 0, v: 0 }; }
+      function mn(v, d) { var a = Math.abs(v) / 1e4, n = Math.round(a); return (d === undefined ? a < 10 : d) ? a.toFixed(1) + "만" : n < 1e4 ? n.toLocaleString("ko-KR") + "만" : Math.floor(n / 1e4) + "억" + (n % 1e4 ? " " + (n % 1e4).toLocaleString("ko-KR") + "만" : ""); }
+      function am(v, d) { var t = mn(v, d); return (/[1-9]/.test(t) ? (v > 0 ? "▲" : "▼") : "") + t; }
+      function jo(w, a, b) { var c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c % 28 ? a : b); }
+      function tn(v) { return Math.abs(v) < 500 ? "c4n" : v > 0 ? "c4g" : "c4b"; }
+      function pc(b, a, d) { if (!(a > 0)) return b > 0 ? "새로" : "—"; var x = (b / a - 1) * 100, t = Math.abs(x).toFixed(d || 0); return (+t === 0 ? "" : x > 0 ? "▲" : "▼") + t.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "%"; }
+      function ro(s, e) { return e > 0 ? s / e : null; }
+      function pp(v) { var x = Math.round(v * 100); return (x > 0 ? "▲" : x < 0 ? "▼" : "") + Math.abs(x).toLocaleString("ko-KR") + "%p"; }
+      function sub(k) { return CHANNELS[k].name.replace(/^(?:쿠팡|네이버|자사몰)\s+/, ""); }
+      function tri(x) { var d = Math.max(Math.abs(x.ds), Math.abs(x.cost), Math.abs(x.eff)) < 1e6, u = d ? 1e3 : 1e4, a = Math.round(x.ds / u) * u, b = Math.round(x.cost / u) * u; return { d: d, ds: a, cost: b, eff: a - b }; }
+      function small(x) { return Math.max(x.c0, x.c1) < 10000; }
+      function add(list, name) {
+        var o = { name: name, c0: 0, c1: 0, e0: 0, e1: 0, s0: 0, s1: 0, f0: 0, ds: 0, cost: 0, eff: 0, mv: [], n: list.length };
+        list.forEach(function (x) { ["c0", "c1", "e0", "e1", "s0", "s1", "f0", "ds", "cost", "eff"].forEach(function (f) { o[f] += x[f]; }); });
+        return o;
+      }
+      function costWord(x) {
+        var g = x.c0 > 0 ? x.c1 / x.c0 - 1 : 1, up = x.cost > 0;
+        if (x.on && x.c0 > 0 && x.on / Math.log(x.c1 / x.c0) >= 0.5) return up
+          ? "광고를 켠 날이 늘어 광고비 증가" : "광고를 켠 날이 줄어 광고비 감소";
+        if (x.n) return up ? (g > 0.03 ? "광고비 증가" : "광고비를 효율 좋은 매체로 옮김") : (g < -0.03 ? "광고비 감소" : "광고비가 효율 낮은 매체로 옮겨 감");
+        return up ? "광고비 증가" : "광고비 감소";
+      }
+      function begun(x) { return x.p0 > 0 ? L0 + " " + D0 + "일까지는 집행 없음" : "새로 집행"; }
+      function dry(x) { return cut && x.f0 > 0 ? L0 + " " + D0 + "일까지는 광고 매출이 없었음" : "전달에는 광고 매출이 없었음"; }
+      function flip(x) { var a = ro(x.s0, x.e0), b = ro(x.s1, x.e1); return x.n && a !== null && b !== null && Math.abs(x.eff) >= 0.03 * x.s0 && Math.abs(b - a) >= 0.005 && (b > a) !== (x.eff > 0) ? (b > a ? 1 : -1) : 0; }
+      function read(x) {
+        if (x.tiny || small(x)) return (x.tiny ? "저마다 " : "") + "두 달 모두 하루 만원이 안 되는 광고비라 이유는 읽지 않음";
+        if (x.mode === "start") return begun(x);
+        if (x.mode === "stop") return "집행 멈춤";
+        if (Math.max(x.s0, x.s1) < 500) return "광고 매출이 거의 없음";
+        if (!(x.s0 > 0)) return dry(x);
+        if (!(x.s1 > 0)) return "이번에는 광고 매출이 없음";
+        var t = 0.03 * x.s0, C = Math.abs(x.cost) >= t, E = Math.abs(x.eff) >= t, flat = Math.abs(x.ds) < t, same = (x.cost > 0) === (x.eff > 0);
+        var gc = x.c0 > 0 ? x.c1 / x.c0 - 1 : 0, r0 = ro(x.s0, x.e0), ge = r0 > 0 ? ro(x.s1, x.e1) / r0 - 1 : 0, sc = Math.abs(gc) < 0.1, se = Math.abs(ge) < 0.1, fl = flip(x);
+        if (!C && !E) return sc && se ? "거의 그대로" : (sc ? "ROAS는 " : "광고비는 " + (se ? (gc > 0 ? "늘었" : "줄었") : (gc > 0 ? "늘고" : "줄고") + " ROAS는 ")) + (se ? "" : ge > 0 ? "올랐" : "떨어졌") + "지만 " + (flat ? "매출은 거의 그대로" : "매출 영향은 작음");
+        var e = x.eff > 0 ? "상승" : "하락";
+        return (C ? costWord(x) : sc ? "광고비는 비슷" : "광고비 " + (gc > 0 ? "증가" : "감소") + "의 영향은 작음") + " · " + (!E ? (se ? "효율은 비슷" : "ROAS " + (ge > 0 ? "상승" : "하락") + "의 영향은 작음") : fl ? "매체마다 셈해 더한 효율 몫은 " + (x.eff > 0 ? "플러스" : "마이너스") + "(합계 ROAS는 매체 비중이 바뀌어 " + (fl > 0 ? "상승" : "하락") + ")" : !C ? "효율 " + e : same ? "효율도 " + e : flat ? "효율 " + e + "으로 서로 지움" : Math.abs(x.eff) > Math.abs(x.cost) ? "효율 " + e + "이 더 큼" : "효율은 " + e);
+      }
+      function draw(get) {
+        var rows = [], few = [], T, M = 0, F0 = 0;
+        nets.forEach(function (n) {
+          var o = { name: n.name, c0: 0, c1: 0, e0: 0, e1: 0, s0: 0, s1: 0, f0: 0, p0: 0, mv: [], on: n.on, late: n.late.length ? n.late.map(sub).join(" · ") : "" };
+          n.keys.forEach(function (k, j) {
+            var a = get(n, k, prev), b = get(n, k, mi), p = n.part[j], v0 = a.v * p.v / D0, v1 = b.v / D1;
+            o.c0 += a.c * p.c / D0; o.e0 += a.e * p.c / D0; o.s0 += v0; o.f0 += a.v / elPre; F0 += a.v / elPre; o.p0 += a.c;
+            o.c1 += b.c / D1; o.e1 += b.e / D1; o.s1 += v1;
+            if (Math.abs(v1 - v0) >= 5000) o.mv.push({ name: sub(k), v: v1 - v0 });
+          });
+          if (!(o.c0 > 0) && !(o.c1 > 0)) return;
+          var r = SalesSplit.split({ s0: o.s0, s1: o.s1, e0: o.e0, e1: o.e1 });
+          o.mode = r.mode; o.ds = r.ds; o.cost = 0; o.eff = 0;
+          r.parts.forEach(function (q) { o[q.k === "eff" ? "eff" : "cost"] += q.v; });
+          o.mv.sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
+          (small(o) ? few : rows).push(o);
+        });
+        if (few.length > 1) { var f = add(few, "소액 " + few.length + "곳"); f.tiny = few.map(function (x) { return x.name; }).join(" · "); few = [f]; }
+        if (!rows.length && !few.length) { none(L0 + " · " + L1 + " 모두 집행이 없습니다."); return; }
+        rows.sort(function (a, b) { return Math.abs(b.ds) - Math.abs(a.ds); });
+        T = add(rows.concat(few), "합계"); T.f0 = F0;
+        var full = T.f0 > 0 ? T.s1 / T.f0 - 1 : 0, now = T.s0 > 0 ? T.ds / T.s0 : 0, turn = cut && full * now < 0 && Math.max(Math.abs(full), Math.abs(now)) >= 0.03, readT = early || turn ? "판단 보류" : read(T);
+        var list = rows.concat(few, [T]);
+        list.forEach(function (x) { M = Math.max(M, x.cost * x.eff > 0 ? Math.abs(x.ds) : Math.max(Math.abs(x.cost), Math.abs(x.eff))); });
+        function bar(x) {
+          function seg(c, v, off) { return v ? '<i class="' + c + '" style="' + (v > 0 ? "left" : "right") + ":" + (50 + off / M * 50).toFixed(2) + "%;width:" + (Math.abs(v) / M * 50).toFixed(2) + '%"></i>' : ""; }
+          return M > 0 ? '<span class="spbar">' + seg("c", x.cost, 0) + seg("e", x.eff, x.cost * x.eff > 0 ? Math.abs(x.cost) : 0) + "</span>" : "";
+        }
+        function row(x) {
+          var d = tri(x), r0 = ro(x.s0, x.e0), r1 = ro(x.s1, x.e1), nm = x === T, why = nm ? readT : read(x), mv = x.mv.slice(0, 3), rest = x.ds - mv.reduce(function (a, m) { return a + m.v; }, 0);
+          var tip = ["일평균 광고비 " + mn(x.c0) + " → " + mn(x.c1), "일평균 내부 전환매출 " + mn(x.s0) + " → " + mn(x.s1) + " · ROAS " + pr(r0) + " → " + pr(r1), "매출 증감 " + am(d.ds, d.d) + " = 광고비 몫 " + am(d.cost, d.d) + " + 효율 몫 " + am(d.eff, d.d)];
+          return '<tr' + (nm ? ' class="fxtotal"' : x.tiny ? ' class="c4unk"' : "") + ' title="' + tip.join("&#10;") + '"><td class="rbnm">' + x.name + (x.late ? ' <span class="fxd c4n" title="' + x.late + ' — 최근 며칠 매출이 늦게 잡혀 뒤에 늘 수 있습니다">잠정</span>' : "") + "</td>" +
+            '<td class="num c4dr ' + tn(d.ds) + '">' + am(d.ds, d.d) + "</td>" +
+            '<td class="num ' + tn(d.cost) + '">' + am(d.cost, d.d) + '</td><td class="num ' + tn(d.eff) + '">' + am(d.eff, d.d) + "</td>" +
+            '<td class="spbd">' + bar(x) + "</td>" +
+            '<td class="num spev">' + mn(x.c1) + ' <span class="fxd c4n">' + (x.mode === "start" ? (x.p0 > 0 ? "전달 중간 시작" : "새로 집행") : pc(x.c1, x.c0)) + "</span></td>" +
+            '<td class="num spev">' + pr(r1) + (r0 !== null && r1 !== null ? ' <span class="fxd ' + (Math.abs(r1 - r0) < 0.005 ? "c4n" : r1 > r0 ? "c4g" : "c4b") + '">' + pp(r1 - r0) + "</span>" : "") + "</td>" +
+            '<td class="c4mv">' + why + (x.tiny ? "(" + x.tiny + ")" : "") + (x.mv.length > 1 ? " — 매출 증감 " + mv.concat(x.mv.length > 3 ? [{ name: "외 " + (x.mv.length - 3) + "곳", v: rest }] : []).map(function (m) { return m.name + ' <span class="' + tn(m.v) + '">' + am(m.v) + "</span>"; }).join(" · ") : "") + "</td></tr>";
+        }
+        box.innerHTML = '<div class="tablewrap"><table class="rbtable fxtable c4table sptable"><thead><tr><th scope="col">매체</th><th scope="col" class="num"><span class="spw">일평균 </span>매출 증감</th><th scope="col" class="num">광고비 몫</th><th scope="col" class="num">효율 몫</th>' +
+          '<th scope="col" title="가운데 선의 오른쪽 = 매출을 늘린 몫 · 왼쪽 = 줄인 몫"><span class="splgd"><i class="c"></i>광고비<i class="e"></i>효율</span></th>' +
+          '<th scope="col" class="num">일평균 광고비</th><th scope="col" class="num">ROAS</th><th scope="col">풀이</th></tr></thead><tbody>' + list.map(row).join("") + "</tbody></table></div>";
+        var P = SalesSplit.pick({ ds: T.ds, s0: T.s0, parts: [{ k: "cost", v: T.cost }, { k: "eff", v: T.eff }] }), d = tri(T), say = [], fT = flip(T);
+        function big(k) {
+          var up = T[k] > 0, L = rows.filter(function (x) { return x[k] && (x[k] > 0) === up; }).sort(function (a, b) { return Math.abs(b[k]) - Math.abs(a[k]); }), w = few.filter(function (x) { return x[k] && (x[k] > 0) === up; })[0], s = L.concat(w || []).reduce(function (a, x) { return a + Math.abs(x[k]); }, 0);
+          return { L: L, share: L.length && s > 0 ? Math.abs(L[0][k]) / s : 0, but: L.length && w && Math.abs(w[k]) > Math.abs(L[0][k]) ? jo(w.name, "을", "를") + " 빼면 " : "" };
+        }
+        function why(x, k) { return k === "eff" ? "ROAS " + pr(ro(x.s0, x.e0)) + " → " + pr(ro(x.s1, x.e1)) + (x.late ? " · 잠정" : "") : x.mode === "start" ? begun(x) : x.mode === "stop" ? "집행 멈춤" : "일평균 광고비 " + mn(x.c0) + " → " + mn(x.c1); }
+        function amt(x, k) { var q = tri(x); return x.name + " " + am(q[k], q.d); }
+        function moved(k) { var g = T.c0 > 0 ? T.c1 / T.c0 - 1 : 1; return k === "cost" && (T.cost > 0 ? g <= 0.03 : g >= -0.03); }
+        function part(k) { return k === "eff" ? "효율 " + (T.eff > 0 ? "상승" : "하락") : moved(k) ? (T.cost > 0 ? "효율 좋은 매체로 옮긴 광고비" : "효율 낮은 매체로 옮겨 간 광고비") : "광고비 " + (T.cost > 0 ? "증가" : "감소"); }
+        function from(k, b) { return b.share >= 0.4 ? "<b>" + amt(b.L[0], k) + "</b>(" + why(b.L[0], k) + ")" : "여러 매체에 퍼짐(" + b.L.slice(0, 3).map(function (x) { return amt(x, k); }).join(" · ") + ")"; }
+        function over(k, b) { return moved(k) || Math.abs(b.L[0][k]) > Math.abs(T[k]) * 1.005; }
+        function tell(k) { var b = big(k), one = b.share >= 0.4; return !b.L.length ? "" : one && b.but ? jo(part(k), "은", "는") + " " + b.but + from(k, b) + "이 가장 큼" : one && over(k, b) ? jo(part(k), "은", "는") + " 가장 크게 " + (T[k] > 0 ? "늘린" : "줄인") + " 곳이 " + from(k, b) : jo(part(k), "은", "는") + " " + from(k, b) + (one ? "이 가장 큼" : ""); }
+        var up = T.ds > 0, K = P.lead ? P.lead.k : "", O = K === "cost" ? "eff" : "cost", A1 = Math.abs(T.cost), A2 = Math.abs(T.eff), kind = early ? "early" : turn ? "turn" : small(T) || !(T.s0 > 0) || Math.max(T.s0, T.s1) < 500 ? "small" : P.type !== "flat" && P.type !== "offset" && T.cost * T.eff > 0 && Math.min(A1, A2) >= 0.4 * (A1 + A2) ? "half" : P.type;
+        say.push("일평균 내부 전환매출 " + mn(T.s0) + " → " + mn(T.s1) + ' · 증감 <b class="' + tn(d.ds) + '">' + am(d.ds, d.d) + "</b>(" + pc(T.s1, T.s0, 1) + ') = 광고비 몫 <b class="' + tn(d.cost) + '">' + am(d.cost, d.d) + '</b> + 효율 몫 <b class="' + tn(d.eff) + '">' + am(d.eff, d.d) + "</b>");
+        if (early) say.push(D1 + "일째 — 이른 시점이라 판단 보류");
+        else if (turn) say.push("비교하는 기간에 따라 방향이 바뀌어 판단 보류 — " + L0 + " 한 달 평균과 비교하면 " + pc(T.s1, T.f0, 1));
+        else if (kind === "small") say.push(read(T));
+        else if (kind === "flat") say.push("매출은 거의 그대로" + (A1 >= 0.03 * T.s0 && T.cost * T.eff < 0 ? " — " + jo(part("cost"), "과", "와") + " " + jo(part("eff"), "이", "가") + " 서로 지움" : ""));
+        else if (kind === "offset") say.push((Math.abs(now) >= 0.1 ? "<b>" + part(K) + "</b>(" + am(d[K], d.d) + ")" + jo(part(K), "이", "가").slice(-1) + " " + part(O) + "(" + am(d[O], d.d) + ")보다 커서 " + (up ? "늘었음" : "줄었음") : "두 몫이 서로 지움") + " — " + [tell("cost"), tell("eff")].filter(Boolean).join(", "));
+        else if (kind === "half") say.push("계산상 " + jo(part("cost"), "과", "와") + " " + jo(part("eff"), "이", "가") + " 거의 반반 — " + [tell("cost"), tell("eff")].filter(Boolean).join(", "));
+        else { var bL = big(K); say.push("계산상 가장 큰 몫은 <b>" + part(K) + "</b>" + (bL.L.length ? " — " + (bL.share < 0.4 ? "" : bL.but ? bL.but + "가장 크게 " + (up ? "늘린" : "줄인") + " 곳은 " : over(K, bL) ? "가장 크게 " + (up ? "늘린" : "줄인") + " 곳은 " : "그중 ") + from(K, bL) : "")); }
+        if (fT && kind !== "early" && kind !== "turn" && kind !== "small") say.push("합계 ROAS는 " + (fT > 0 ? "올랐지만, 매체마다 셈해 더한 효율 몫은 마이너스" : "떨어졌지만, 매체마다 셈해 더한 효율 몫은 플러스") + " — 효율 " + (fT > 0 ? "좋은" : "낮은") + " 매체로 옮겨 간 광고비는 「광고비 몫」에 들어감");
+        if (cut && (early || !turn) && T.f0 > 0) say.push("첫 화면의 " + pc(T.s1, T.f0, 1) + "는 " + L0 + " 한 달 평균과 비교한 값 — 여기서는 " + L0 + "도 " + D0 + "일까지만 더해 비교");
+        if (sumEl) sumEl.innerHTML = say.join("<br>");
+        if (hint) hint.textContent = L1 + (live ? " " + D1 + "일까지" : "") + " vs " + L0 + (cut ? " " + D0 + "일까지" : "") + " · 일평균 · " + (SCOPE === "ext" ? "외부몰" : SCOPE === "own" ? "자사몰" : "외부몰 + 자사몰") + (bvOn() ? " · " + BRAND_VIEW : "");
+        var br = $("brLink"), ask = (isPartial ? "이번 달" : MONTHS[mi].slice(2, 4) + "년 " + L1) + " 매출 증감 이유";
+        if (cap) cap.innerHTML = "광고비와 ROAS로만 나눈 셈이라, 할인 · 재고 · 시즌처럼 광고 밖의 까닭은 나오지 않습니다. <b>광고비 몫</b> = 광고비를 늘리거나 줄여서 바뀐 매출(광고비 증감 × 전달 ROAS) · <b>효율 몫</b> = ROAS가 달라져 바뀐 매출(이번 광고비 × ROAS 증감). 둘을 더하면 매출 증감입니다. " +
+          (rows.some(function (x) { return x.late; }) ? "「잠정」은 최근 며칠 매출이 덜 잡힌 매체라, 효율 몫이 실제보다 낮게 나올 수 있습니다. " : "") + "새로 집행하거나 멈춘 매체는 증감 전부를 광고비 몫으로 둡니다. " +
+          "합계 줄의 두 몫은 매체별 몫을 더한 값이라, 광고비를 다른 매체로 옮긴 효과는 광고비 몫에 들어갑니다. " +
+          (cut ? (bvOn() ? BRAND_VIEW + "의 " : "B브랜드 몫의 ") + L0 + " 같은 날짜 값은 매체 전체의 날짜별 비율로 나눈 추정입니다. 아래 품목별 분해는 " + L0 + " 한 달 평균과 비교해 방향이 다를 수 있습니다. " : "") +
+          "여기 매출은 광고 전환매출이라 몰 전체 매출과 다릅니다. 반올림해 보이는 숫자라, 줄끼리 더하면 끝자리가 조금 다를 수 있습니다.";
+        var bK = /^(?:lead|half|offset|spread)$/.test(kind) && SCOPE !== "own" ? big(K) : null, who = bK && bK.share >= 0.4 ? bK.L[0].name : "", mall = !who || /^(?:쿠팡|네이버|비마트|컬리|이지웰|에이블리)$/.test(who), go = [];
+        if (bK && K === "eff" && mall) go.push('다음에 볼 곳 — <a href="#go-prod">품목별 성과</a>에서 ' + (who ? who + " " : "") + "효율이 " + (T.eff > 0 ? "오른" : "떨어진") + " 품목");
+        if (bK && K === "cost" && live) go.push('다음에 볼 곳 — <a href="#go-pace">예산 소진 페이스</a>에서 ' + (who ? who + " " : "") + "월말 예상");
+        if (bK && K === "cost" && !live && mall) go.push('다음에 볼 곳 — <a href="#go-camp">캠페인별 성과</a>에서 ' + (who ? who + " " : "") + "광고비가 바뀐 캠페인");
+        if (br && SCOPE !== "own") go.push('<a href="' + br.getAttribute("href") + "#" + encodeURIComponent(ask) + '" target="_blank" rel="noopener">브리핑룸에서 몰별 · ' + (live ? "날짜별" : "상품별") + "로 이어 보기 ↗</a>");
+        if (more) {
+          more.innerHTML = go.join(" · ");
+          more.onclick = function (e) {
+            var a = e.target.closest('a[href^="#go-"]'), h = a && a.getAttribute("href"), t = a && document.querySelector(h), j = a && document.body.classList.contains("erp-one") && document.querySelector('.jump a[href="' + h + '"]');
+            if (j) { e.preventDefault(); j.click(); }
+            else if (t) [120, 500].forEach(function (ms) { setTimeout(function () { t.scrollIntoView(); }, ms); });
+          };
+        }
+        window.__dashSplit = { mi: mi, prev: prev, D0: D0, D1: D1, cut: cut, type: kind, lead: K, rows: rows.concat(few).map(function (x) { return { name: x.name, mode: x.mode || "", c0: x.c0, c1: x.c1, e0: x.e0, e1: x.e1, s0: x.s0, s1: x.s1, ds: x.ds, cost: x.cost, eff: x.eff, p0: x.p0 || 0, on: x.on || 0, read: read(x) }; }), tot: { c0: T.c0, c1: T.c1, e0: T.e0, e1: T.e1, s0: T.s0, s1: T.s1, f0: T.f0, ds: T.ds, cost: T.cost, eff: T.eff, read: readT, flip: fT }, draw: draw };
+      }
+      draw(raw);
+    }
+
+    function drawCat4(get) {
       var box = $("cat4Box"); if (!box) return;
       var cap = $("cat4Cap"), hint = $("cat4Hint"), sumEl = $("cat4Sum");
       window.__dashCat4 = null;
@@ -6043,8 +6334,8 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         var fee = CHANNELS[ch].fee || 0, div = CHANNELS[ch].div || 1, k = cat4Of(r[2]);
         var sb = S[r[2]] || (S[r[2]] = (function () { var o = zero(); o.k = k; o.name = r[2]; return o; })());
         [[J0, D0, "0"], [J1, D1, "1"]].forEach(function (p) {
-          var c = r[3][p[0]] || 0; if (!c) return;
-          var cc = c / p[1], ee = c / div / p[1], rr = (r[4][p[0]] || 0) / 1.1 * (1 - fee) / p[1];
+          var c = (get ? get(r, ch, p[0], 3) : r[3][p[0]]) || 0; if (!c) return;
+          var cc = c / p[1], ee = c / div / p[1], rr = ((get ? get(r, ch, p[0], 4) : r[4][p[0]]) || 0) / p[1];
           [G[k], sb].forEach(function (o) { o["c" + p[2]] += cc; o["e" + p[2]] += ee; o["r" + p[2]] += rr; });
         });
       });
@@ -6122,10 +6413,10 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         sumEl.innerHTML = bits.join('<br>');
       }
       if (cap) cap.innerHTML = '<b>매출 증감 = 광고비 몫 + 효율 몫</b> — 광고비 몫 = 광고비 증감 × 전달 ROAS, 효율 몫 = 이번 광고비 × ROAS 증감(둘의 합 = 증감 · 3묶음 · 합계 줄의 두 몫은 칸별 몫의 합). ' +
-        '4칸 = 주력 품목 · 가공육(볼 · L제품 · 큐브 · I제품 · 야채F제품 · 만두 · BR제품 · DP맛) · 밥류(N제품 · 볶음밥 · AS제품 · 덮밥 · 국밥 · J제품) · 그 외(12/11 확정 · P제품 = 주력 품목). 패키지 · 기타는 어느 칸인지 몰라 따로 두고 광고비 비중 분모에서 뺐습니다.' + (bvOn() && BRAND_VIEW === "A브랜드" ? ' ' : ' 「전체」 · B브랜드 보기에선 그로서리 품목(즉석밥 · AB제품 등)이 「그 외」에 들어갑니다. ') +
-        '원천 = 품목별 성과(외부몰 · 품목이 붙는 광고비) · 내부 전환매출 = 표기 ÷ 1.1 × (1 − 수수료). ' + (isPartial ? '이번 달은 지난 ' + D1 + '일, ' : '') + '전달은 한 달 전체로 나눈 일평균이라 행사 · 요일 구성이 다르면 그만큼 섞입니다. ' +
+        '4칸 = 주력 품목 · 가공육(D제품 · L제품 · G제품 · I제품 · BN제품 · BT제품 · BR제품 · BQ제품) · 밥류(N제품 · 볶음밥 · S제품 · 덮밥 · BX제품 · J제품) · 그 외(12/11 확정 · P제품 = 주력 품목). 패키지 · 기타는 어느 칸인지 몰라 따로 두고 광고비 비중 분모에서 뺐습니다.' + (bvOn() && BRAND_VIEW === "A브랜드" ? ' ' : ' 「전체」 · B브랜드 보기에선 그로서리 품목(즉석밥 · AB제품 등)이 「그 외」에 들어갑니다. ') +
+        '원천 = 품목별 성과(외부몰 · 품목이 붙는 광고비) · 매출 = 부가세 · 수수료를 뺀 내부 전환매출(쿠팡은 26년부터 총 전환 기준이라 매체별 성과보다 큼). ' + (isPartial ? '이번 달은 지난 ' + D1 + '일, ' : '') + '전달은 한 달 전체로 나눈 일평균이라 행사 · 요일 구성이 다르면 그만큼 섞입니다. ' +
         '광고비 비중은 요약판(광고 원본 품목 매핑 · 품목 없는 광고비 포함 범위)과 기준이 달라 값이 다를 수 있습니다(첫 화면 「주력 품목 외 비중」은 이 4칸과 같은 분류). 줄에 마우스를 올리면 전달 → 이번 금액과 품목별 증감이 보입니다.';
-      window.__dashCat4 = { D0: D0, D1: D1, rows: rows.concat([ext, unk, tot]).map(function (r) {
+      window.__dashCat4 = { draw: drawCat4, J1: J1, D0: D0, D1: D1, rows: rows.concat([ext, unk, tot]).map(function (r) {
         return { name: r.name, kind: r.kind, c0: r.c0, c1: r.c1, r0: r.r0, r1: r.r1, R0: r.R0, R1: r.R1, dr: r.dr, byCost: r.byCost, byEff: r.byEff, sh0: r.sh0, sh1: r.sh1 };
       }), movers: movers("tot", 10).map(function (x) { return { name: x.name, kind: x.kind, dr: x.dr }; }) };
     }
@@ -7519,7 +7810,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       quarterMap();
       months = QLAB;
       S = base.map(function (sr) {
-        var o = { key: sr.key, color: sr.color };
+        var o = { key: sr.key, color: sr.color, on0: sr.on0 };
         if (sr.total) o.total = true;
         if (sr.grp) {
           o.grp = true;
@@ -7574,11 +7865,13 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         bb3.title = prodOn() ? "품목군 · 품목별에는 키워드 자료가 없어 브랜드 CPC 를 고를 수 없습니다 — 매체로 돌아가면 다시 고를 수 있습니다"
           : "브랜드 키워드의 클릭당 단가 — 브랜드 키워드 광고비 ÷ 브랜드 키워드 클릭수(원)";
       }
-      if ($("roasCap")) $("roasCap").innerHTML = (grpOn ? GRP_CAP : catOn ? CAT_CAP : "") + (detailOn ? DETAIL_CAP : "") + capOf(roasMetric);
+      headTidy();
+      if ($("roasCap")) $("roasCap").innerHTML = capAll();
     }
     var DAVG_CAP = '<b>비용(일평균)</b>은 그 칸의 광고비를 <b>날 수로 나눈 하루 평균</b>입니다 — 달마다 날 수가 달라 월 광고비만 보면 2월이 늘 낮아 보이는 것을 막습니다. <b>진행 중인 달 · 분기는 지금까지 지난 날 수</b>로 나누므로 끝난 칸과 바로 나란히 놓고 볼 수 있습니다. ';
-    var GRP_CAP = '<b>품목군</b>으로 보고 있습니다 — 줄이 매체가 아니라 <b>주력 품목 · 주력 품목 외 · 기타</b>입니다. 상품이 붙지 않는 지면(상품 미연결 지면)은 품목으로 가를 수 없어 이 화면에서 빠집니다. A브랜드과 B브랜드만 셉니다. ';
-    var CAT_CAP = '<b>품목별</b>로 보고 있습니다 — 줄이 매체가 아니라 <b>품목</b>입니다. 전 기간 광고비가 큰 <b>20개 품목</b>은 따로, 나머지는 <b>「그 밖」</b> 한 줄로 묶었고, 선 차트는 <b>합계와 상위 6개</b>만 켜고 시작합니다 — 범례를 누르면 켜집니다(히트맵은 전부). 품목군과 같은 원천이라 상품이 붙지 않는 지면은 빠지고 A브랜드과 B브랜드만 셉니다. 「세부 수치」는 줄이 많아 내려 두었습니다. ';
+    var SKU_CAP = '<b>쿠팡 품목 매출은 26년부터 총 전환 기준</b>(매체로 볼 때는 직접 전환)이라, 합계가 매체로 볼 때보다 크고 25년과 바로 견주기 어렵습니다. ';
+    var GRP_CAP = '<b>품목군</b>으로 보고 있습니다 — 줄이 매체가 아니라 <b>주력 품목 · 주력 품목 외 · 기타</b>입니다. 상품이 붙지 않는 지면(상품 미연결 지면)은 품목으로 가를 수 없어 이 화면에서 빠집니다. A브랜드와 B브랜드만 셉니다. ';
+    var CAT_CAP = '<b>품목별</b>로 보고 있습니다 — 줄이 매체가 아니라 <b>품목</b>입니다. 전 기간 광고비가 큰 <b>20개 품목</b>은 따로, 나머지는 <b>「그 밖」</b> 한 줄로 묶었고, 선 차트는 <b>합계와 상위 6개</b>만 켜고 시작합니다 — 범례를 누르면 켜집니다(히트맵은 전부). 품목군과 같은 원천이라 상품이 붙지 않는 지면은 빠지고 A브랜드와 B브랜드만 셉니다. 「세부 수치」는 줄이 많아 내려 두었습니다. ';
     var DETAIL_CAP = '<b>세부 매체</b>를 켜 두었습니다 — 쿠팡 3P를 일반 · NCA로, 네이버를 쇼핑검색 · GFA · 파워링크 · 기타로 나눠 그립니다. 줄이 많아 <b>브랜드검색 · 비마트 · 컬리 · 이지웰 · 에이블리 · 토스쇼핑 · 카카오선물하기 · 카카오톡스토어 · G마켓 · 기타는 내려 둔 채로</b> 시작합니다 — 범례를 눌러 켜면 됩니다. 줄이 많아 「세부 수치」는 내려 두었습니다. <b>쿠팡 NCA 는 첫 구매 고객 한정이라 표면 효율이 높게 나옵니다 — 윙 일반과 나란히 놓고 비교하지 마세요.</b> ';
 
     var trendBuckets = {};
@@ -7678,8 +7971,9 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     var GRP_TREND_NAMES = ["주력 품목", "주력 품목 외", "기타"];
     var GRP_TREND_COLOR = { "주력 품목": "--s1", "주력 품목 외": "--s3", "기타": "--s9" };
     function grpSeries() {
-      if (GRP_SERIES) return GRP_SERIES;
+      if (GRP_SERIES && GRP_SERIES.bv === BRAND_VIEW) return GRP_SERIES;
       var OWN = { "A브랜드": 1, "B브랜드": 1 };
+      if (bvOn()) { OWN = {}; OWN[BRAND_VIEW] = 1; }
       var chOfRow = function (r) {
         if (r[0] === "쿠팡") return String(r[5] || "").slice(0, 2) === "3P" ? "cp3" : "cp1";
         return { "네이버": "nsa", "비마트": "bmt", "이지웰": "ezw", "컬리": "kur", "에이블리": "abl", "토스쇼핑": "tos" }[r[0]] || null;
@@ -7703,7 +7997,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         for (var i = 0; i < MONTHS.length; i++) {
           var j = i + OFF2, c0 = (r[3][j] || 0);
           if (!c0) continue;
-          var r0 = (r[4][j] || 0) / 1.1 * (1 - fee), e0 = c0 / div;
+          var r0 = (r[4][j] || 0), e0 = c0 / div;
           g.c[i] += c0; g.e[i] += e0; g.r[i] += r0;
           tot.c[i] += c0; tot.e[i] += e0; tot.r[i] += r0;
         }
@@ -7717,13 +8011,15 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         };
       };
       GRP_SERIES = [mk("전체 합계", tot, true)].concat(GRP_TREND_NAMES.map(function (g) { return mk(g, box[g]); }));
+      GRP_SERIES.bv = BRAND_VIEW;
       return GRP_SERIES;
     }
 
     var CAT_SERIES = null, CAT_TOPN = 20, CAT_ON0 = 6;
     function catSeries() {
-      if (CAT_SERIES) return CAT_SERIES;
+      if (CAT_SERIES && CAT_SERIES.bv === BRAND_VIEW) return CAT_SERIES;
       var OWN = { "A브랜드": 1, "B브랜드": 1 };
+      if (bvOn()) { OWN = {}; OWN[BRAND_VIEW] = 1; }
       var chOfRow = function (r) {
         if (r[0] === "쿠팡") return String(r[5] || "").slice(0, 2) === "3P" ? "cp3" : "cp1";
         return { "네이버": "nsa", "비마트": "bmt", "이지웰": "ezw", "컬리": "kur", "에이블리": "abl", "토스쇼핑": "tos" }[r[0]] || null;
@@ -7739,7 +8035,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         for (var i = 0; i < MONTHS.length; i++) {
           var j = i + OFF2, c0 = (r[3][j] || 0);
           if (!c0) continue;
-          var r0 = (r[4][j] || 0) / 1.1 * (1 - fee), e0 = c0 / div;
+          var r0 = (r[4][j] || 0), e0 = c0 / div;
           g.c[i] += c0; g.e[i] += e0; g.r[i] += r0;
           tot.c[i] += c0; tot.e[i] += e0; tot.r[i] += r0;
           sum[r[2]] = (sum[r[2]] || 0) + c0;
@@ -7764,6 +8060,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         rows.push(eo);
       }
       CAT_SERIES = [mk("전체 합계", tot, "--ink", true)].concat(rows);
+      CAT_SERIES.bv = BRAND_VIEW;
       return CAT_SERIES;
     }
     var QIX = null, QLAB = null, QY = null;
@@ -7870,7 +8167,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       var LMl = months.length - 1, stepX = months.length > 1 ? xs[1] - xs[0] : 40;
       var monthLbls = [];
       months.forEach(function (m, i) {
-        var mt = el("text", { x: xs[i], y: MT + ih + 18, class: "tick mlbl", "text-anchor": "middle" }, m);
+        var mt = el("text", { x: xs[i], y: MT + ih + 18, class: quarterOn ? "tick mlbl yr" : "tick mlbl", "text-anchor": "middle" }, m);
         monthLbls.push(mt);
         if (i === LMl) { mt.setAttribute("fill", "var(--s1)"); mt.setAttribute("font-weight", "800"); }
         svg.appendChild(mt);
@@ -8087,7 +8384,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
             q.tt.setAttribute("x", xs[gi]);
           }
         });
-        var html = '<div class="t-title">' + (quarterOn ? QY[best] : MONTHS[best].slice(0, 4)) + '년 ' + months[best] + '</div>';
+        var html = '<div class="t-title">' + (quarterOn ? QY[best] : MONTHS[best].slice(0, 4)) + '년 ' + (quarterOn ? months[best].slice(3) : months[best]) + '</div>';
 
       var DIRECT_CH = { "비마트": "bmt", "컬리": "kur" };
       function bmtDirect(si) {
@@ -8126,8 +8423,8 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         if (!isShr()) html += selFoot(best);
         if (roasMetric === "cost" && showNotes && !quarterOn && best === months.length - 1) html += '<div class="t-foot">진행 중인 달 — 점선은 월말 예상(지금까지 ÷ 경과일 × 그 달 일수)</div>';
       else if (quarterOn && best === months.length - 1) html += '<div class="t-foot">아직 안 끝난 분기입니다 — 지금까지 모은 값입니다</div>';
-        if (roasMetric === "share") html += '<div class="t-foot">그 달 전 채널 광고비 합계 ' + manwon(TOT_COST[best] || 0) + ' 대비</div>';
-        if (roasMetric === "rshare") html += '<div class="t-foot">그 달 전 채널 내부 전환매출 합계 ' + manwon(TOT_REV[best] || 0) + ' 대비</div>';
+        if (roasMetric === "share") html += '<div class="t-foot">' + (quarterOn ? "그 분기 " : "그 달 ") + (prodOn() ? "품목이 붙는 광고비 합계 " : "전 채널 광고비 합계 ") + manwon(TOT_COST[best] || 0) + ' 대비</div>';
+        if (roasMetric === "rshare") html += '<div class="t-foot">' + (quarterOn ? "그 분기 " : "그 달 ") + (prodOn() ? "품목이 붙는 광고의 내부 전환매출 합계 " : "전 채널 내부 전환매출 합계 ") + manwon(TOT_REV[best] || 0) + ' 대비</div>';
         if (roasMetric === "brand") html += '<div class="t-foot">채널 광고비 중 브랜드 키워드 몫 — 네이버는 쇼핑검색 · 파워링크, 합계는 ' + bkTotDesc() + ' 기준</div>';
         if (roasMetric === "bcpc") html += '<div class="t-foot">브랜드 키워드 광고비 ÷ 브랜드 키워드 클릭수 — 네이버는 쇼핑검색 · 파워링크, 합계는 ' + bkTotDesc() + ' 기준</div>';
         showTip(html, ev);
@@ -8154,7 +8451,8 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       on.sort(function (a, b) { return (S[b].total ? 1 : 0) - (S[a].total ? 1 : 0); });
 
       var YEAR_GAP = 16;
-      var SPLIT = 12;
+      var SPLIT = quarterOn ? QY.lastIndexOf(QY[0]) + 1 : 12, YO = {}, NOW = quarterOn ? "이번 분기" : "당월";
+      var PRV = quarterOn ? "전분기" : "전월";
       var gridW = W - LBL - RPAD - YEAR_GAP;
       var cellW = gridW / months.length;
       var xAt = function (i) { return LBL + cellW * i + (i >= SPLIT ? YEAR_GAP : 0); };
@@ -8178,10 +8476,13 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       var rng = {};
       on.forEach(function (si) { rng[si] = heatRange(vals(S[si])); });
 
-      svg.appendChild(el("text", { x: LBL + cellW * 6, y: MT - 30, class: "tick", "text-anchor": "middle",
-        "font-weight": "700", fill: "var(--ink)", "font-size": "14" }, "2025년"));
-      svg.appendChild(el("text", { x: LBL + cellW * 16.5 + YEAR_GAP, y: MT - 30, class: "tick", "text-anchor": "middle",
-        "font-weight": "700", fill: "var(--ink)", "font-size": "14" }, "2026년"));
+      /* 해 이름은 그 해 칸들의 가운데에. 마지막 해의 칸이 적으면 「당월」과 겹치므로 그 앞에 붙인다 */
+      months.forEach(function (_, i) { var y = quarterOn ? QY[i] : MONTHS[i].slice(0, 4); (YO[y] = YO[y] || []).push(i); });
+      Object.keys(YO).forEach(function (y, n, all) {
+        var c = YO[y]; if (n === all.length - 1 && c.length < (quarterOn ? 3 : 5)) { NOW = y.slice(2) + "년 " + NOW; return; }
+        svg.appendChild(el("text", { x: (xAt(c[0]) + xAt(c[c.length - 1]) + cellW) / 2, y: MT - 30, class: "tick", "text-anchor": "middle",
+          "font-weight": "700", fill: "var(--ink)", "font-size": "14" }, y + "년"));
+      });
       var sepX = LBL + cellW * SPLIT + YEAR_GAP / 2;
       svg.appendChild(el("line", { x1: sepX, x2: sepX, y1: MT - 40, y2: MT + rowsH - 6,
         stroke: "var(--rule-strong)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
@@ -8192,26 +8493,28 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       kb.style.pointerEvents = "none";
       svg.appendChild(kb);
       svg.appendChild(el("text", { x: xAt(LM) + cellW / 2, y: MT - 30, class: "tick", "text-anchor": "middle",
-        fill: "var(--s1)", "font-weight": "800", "font-size": "11.5" }, "당월"));
+        fill: "var(--s1)", "font-weight": "800", "font-size": "11.5" }, NOW));
       months.forEach(function (m, i) {
-        var mh = el("text", { x: xAt(i) + cellW / 2, y: MT - 12, class: "tick", "text-anchor": "middle" },
-          parseInt(MONTHS[i].slice(5), 10));
+        var mh = el("text", { x: xAt(i) + cellW / 2, y: MT - 12, class: "tick yr", "text-anchor": "middle" },
+          quarterOn ? m.slice(3) : parseInt(MONTHS[i].slice(5), 10));
         if (i === LM) { mh.setAttribute("fill", "var(--s1)"); mh.setAttribute("font-weight", "800"); }
         svg.appendChild(mh);
       });
       svg.appendChild(el("line", { x1: xAt(LM) + cellW / 2 - 8, x2: xAt(LM) + cellW / 2 + 8, y1: MT - 6, y2: MT - 6,
         stroke: "var(--s1)", "stroke-width": 2.6, "stroke-linecap": "round", class: "keyline" }));
+      var unitW = roasMetric === "cost" || roasMetric === "rev" ? "단위 백만원" : roasMetric === "davg" ? "단위 만원" : "";
+      if (unitW) svg.appendChild(el("text", { x: LBL / 2 - 2, y: MT - 12, class: "tick", "text-anchor": "middle" }, unitW));
       var totY = null;
 
       function tipForCell(si, i) {
         var sr = S[si], v = sr.v[i];
-        var html = '<div class="t-title">' + MONTHS[i].slice(0, 4) + '년 ' +
-          parseInt(MONTHS[i].slice(5), 10) + '월 — ' + nameOf(sr) + '</div>';
+        var html = '<div class="t-title">' + (quarterOn ? QY[i] + '년 ' + months[i].slice(3) : MONTHS[i].slice(0, 4) + '년 ' +
+          parseInt(MONTHS[i].slice(5), 10) + '월') + ' — ' + nameOf(sr) + '</div>';
         if (roasMetric === "brand") {
           var bv = vals(sr)[i], bp = null, bb = bkOf(sr);
           for (var bj = i - 1; bj >= 0; bj--) { if (vals(sr)[bj] !== null) { bp = vals(sr)[bj]; break; } }
           return html + tipRow(cssvar(sr.color), "브랜드 키워드 비중", bv == null ? "—" : fx(bv * 100, 1) + "%") + tipRow("transparent", "브랜드 키워드 광고비", bb && bb.amt[i] !== null ? manwon(bb.amt[i]) : "—") +
-            tipRow("transparent", "광고비(기준)", bb && bb.base[i] !== null ? manwon(bb.base[i]) : "—") + (bv != null && bp !== null ? '<div class="t-foot">전월 대비 <b>' + (bv >= bp ? "+" : "−") + fx(Math.abs(bv - bp) * 100, 1) + '%p</b></div>' : "");
+            tipRow("transparent", "광고비(기준)", bb && bb.base[i] !== null ? manwon(bb.base[i]) : "—") + (bv != null && bp !== null ? '<div class="t-foot">' + PRV + ' 대비 <b>' + (bv >= bp ? "+" : "−") + fx(Math.abs(bv - bp) * 100, 1) + '%p</b></div>' : "");
         }
         if (roasMetric === "bcpc") {
           var kv = vals(sr)[i], kp = null, kb = bkOf(sr);
@@ -8219,33 +8522,33 @@ header.masthead ~ .topgrid { margin-top: -4px; }
           return html + tipRow(cssvar(sr.color), "브랜드 CPC", kv == null ? "—" : wonTxt(kv)) +
             tipRow("transparent", "브랜드 키워드 광고비", kb && kb.bc[i] != null ? manwon(kb.bc[i]) : "—") +
             tipRow("transparent", "브랜드 키워드 클릭", kb && kb.bk[i] != null ? Math.round(kb.bk[i]).toLocaleString("ko-KR") + "회" : "—") +
-            (kv != null && kp !== null && kp > 0 ? '<div class="t-foot">전월 대비 <b>' + (kv >= kp ? "+" : "−") + fx(Math.abs(kv / kp - 1) * 100, 1) + '%</b></div>' : "");
+            (kv != null && kp !== null && kp > 0 ? '<div class="t-foot">' + PRV + ' 대비 <b>' + (kv >= kp ? "+" : "−") + fx(Math.abs(kv / kp - 1) * 100, 1) + '%</b></div>' : "");
         }
         if (roasMetric === "rev" || roasMetric === "davg") {
           var mv = vals(sr)[i], mp = null;
           for (var mj = i - 1; mj >= 0; mj--) { if (vals(sr)[mj] !== null) { mp = vals(sr)[mj]; break; } }
           return html + tipRow(cssvar(sr.color), roasMetric === "rev" ? "내부 전환매출" : "하루 평균 광고비", mv == null ? "—" : manwon(mv)) +
             tipRow("transparent", "내부 ROAS", sr.v[i] == null ? "—" : pr(sr.v[i])) +
-            (mv != null && mp !== null && mp > 0 ? '<div class="t-foot">전월 대비 <b>' + (mv >= mp ? "+" : "−") + fx(Math.abs(mv / mp - 1) * 100, 1) + '%</b></div>' : "");
+            (mv != null && mp !== null && mp > 0 ? '<div class="t-foot">' + PRV + ' 대비 <b>' + (mv >= mp ? "+" : "−") + fx(Math.abs(mv / mp - 1) * 100, 1) + '%</b></div>' : "");
         }
         if (roasMetric === "rshare") {
           var rv = vals(sr)[i], rp = null;
           for (var rj = i - 1; rj >= 0; rj--) { if (vals(sr)[rj] !== null) { rp = vals(sr)[rj]; break; } }
           return html + tipRow(cssvar(sr.color), "매출 비중", rv == null ? "—" : fx(rv * 100, 1) + "%") + tipRow("transparent", "내부 전환매출", RV[sr.key] ? manwon(RV[sr.key][i]) : "—") +
-            tipRow("transparent", "전 채널 합계", manwon(TOT_REV[i] || 0)) + (rv != null && rp !== null ? '<div class="t-foot">전월 대비 <b>' + (rv >= rp ? "+" : "−") + fx(Math.abs(rv - rp) * 100, 1) + '%p</b></div>' : "");
+            tipRow("transparent", prodOn() ? "품목이 붙는 광고 합계" : "전 채널 합계", manwon(TOT_REV[i] || 0)) + (rv != null && rp !== null ? '<div class="t-foot">' + PRV + ' 대비 <b>' + (rv >= rp ? "+" : "−") + fx(Math.abs(rv - rp) * 100, 1) + '%p</b></div>' : "");
         }
         if (roasMetric === "share") {
           var sv = vals(sr)[i], sp = null;
           for (var sj = i - 1; sj >= 0; sj--) { if (vals(sr)[sj] !== null) { sp = vals(sr)[sj]; break; } }
           return html + tipRow(cssvar(sr.color), "광고비 비중", sv == null ? "—" : fx(sv * 100, 1) + "%") + tipRow("transparent", "광고비", sr.cost ? manwon(sr.cost[i]) : "—") +
-            tipRow("transparent", "전 채널 합계", manwon(TOT_COST[i] || 0)) + (sv != null && sp !== null ? '<div class="t-foot">전월 대비 <b>' + (sv >= sp ? "+" : "−") + fx(Math.abs(sv - sp) * 100, 1) + '%p</b></div>' : "");
+            tipRow("transparent", prodOn() ? "품목이 붙는 광고 합계" : "전 채널 합계", manwon(TOT_COST[i] || 0)) + (sv != null && sp !== null ? '<div class="t-foot">' + PRV + ' 대비 <b>' + (sv >= sp ? "+" : "−") + fx(Math.abs(sv - sp) * 100, 1) + '%p</b></div>' : "");
         }
         html += tipRow(cssvar(sr.color), "내부 ROAS", v == null ? "—" : pr(v));
         html += tipRow("transparent", "광고비", sr.cost ? manwon(sr.cost[i]) : "—");
         var prev = null;
         for (var j = i - 1; j >= 0; j--) { if (sr.v[j] !== null) { prev = sr.v[j]; break; } }
         if (prev !== null && v != null) {
-          html += '<div class="t-foot">전월 대비 <b>' + prDelta(v - prev) + '</b></div>';
+          html += '<div class="t-foot">' + PRV + ' 대비 <b>' + prDelta(v - prev) + '</b></div>';
         }
         return html;
       }
@@ -8258,7 +8561,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
           return;
         }
         var keepC = {};
-        if (ci >= 0) { keepC[ci] = 1; if (ci - 3 >= 0) keepC[ci - 3] = 1; if (ci - 12 >= 0) keepC[ci - 12] = 1; }
+        if (ci >= 0) { keepC[ci] = 1; [quarterOn ? 1 : 3, quarterOn ? 4 : 12].forEach(function (d) { if (ci - d >= 0) keepC[ci - d] = 1; }); }
         heatEls.forEach(function (o) {
           var onC = !!keepC[o.c], onR = o.r === ri;
           o.el.setAttribute("opacity", onC || onR ? 1 : DIM_REST);
@@ -8299,7 +8602,9 @@ header.masthead ~ .topgrid { margin-top: -4px; }
             var tx = el("text", { x: xAt(i) + cellW / 2, y: y + cellH / 2 + 5, class: "seglabel",
               "text-anchor": "middle", "font-size": isTot ? "14" : "13",
               "font-weight": isTot ? "700" : "600",
-              fill: rDark(v, rng[si]) ? "#ffffff" : "var(--ink)" }, String(roasMetric === "cost" || roasMetric === "rev" || roasMetric === "davg" ? Math.round(v / 1e4).toLocaleString("ko-KR") : roasMetric === "bcpc" ? Math.round(v).toLocaleString("ko-KR") : isShr() || roasMetric === "brand" ? fx(v * 100, 1) : Math.round(v * 100)));
+              fill: rDark(v, rng[si]) ? "#ffffff" : "var(--ink)" }, String(roasMetric === "cost" || roasMetric === "rev" ? (v < 1e7 ? fx(v / 1e6, 1) : Math.round(v / 1e6)) : roasMetric === "davg" ? Math.round(v / 1e4).toLocaleString("ko-KR") : roasMetric === "bcpc" ? Math.round(v).toLocaleString("ko-KR") : isShr() || roasMetric === "brand" ? fx(v * 100, 1) : Math.round(v * 100)));
+            if (roasMetric === "cost" || roasMetric === "rev") tx.__w = manwon(v); else if (roasMetric === "davg") { tx.__w = manwon(v); tx.__m = 1; } else if (roasMetric === "roas") tx.__w = pr(v);
+            if (/^[\d,]{4,}$/.test(tx.textContent)) tx.style.letterSpacing = "-0.08em";
             svg.appendChild(tx);
             pushCol(i, tx, si);
             trendBuckets[si].push({ el: tx, base: 1 });
@@ -8397,7 +8702,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       if (!SEL_ON || !SEL_BASE) return "";
       if (SEL_SAME) return '<div class="t-foot">선택 합계 — 꺼 둔 채널은 브랜드 키워드 자료가 없어 값이 전체 합계와 같습니다</div>';
       var bv = vals(SEL_BASE)[i];
-      return '<div class="t-foot">선택 합계 = 켜진 채널 ' + SEL_N + '개만 더한 값 · 전체 합계 ' + (bv == null ? "—" : fmtV(bv)) + '</div>';
+      return '<div class="t-foot">선택 합계 = 켜진 채널 ' + SEL_N + '개만 더한 값 · 전체 합계 ' + (bv == null ? "—" : fmtV(bv)) + (/[?&#]video/.test(location.href) ? ' · 데모의 임의 숫자라 줄끼리 더하면 끝자리가 다를 수 있습니다' : '') + '</div>';
     }
 
     function draw() {
@@ -8423,22 +8728,43 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     }
 
     var ROAS_CAP = $("roasCap") ? $("roasCap").innerHTML : "";
-    var COST_CAP = "<b>비용</b>은 채널별 <b>월 광고비(VAT 제외)</b>로, 성과표 · 광고비 소진 비중과 같은 값입니다. 진한 선이 합계이고, 「부가 설명」을 켜면 25년 상반기 월평균(점선) · 26년 상반기 월평균(초록 구간)과 <b>진행 중인 달의 월말 예상(지금까지 ÷ 경과일 × 그 달 일수)</b>이 점선 · 빈 점으로 함께 보입니다. 「세부 수치」를 켜면 달마다 금액을 점 위에 적습니다. 히트맵 칸의 숫자는 <b>만원</b>이고 채널마다 자기 21개월 범위 안에서 색이 진해집니다. 소액 몰은 금액이 작아 선 차트에서는 기본으로 꺼 두었습니다 — 범례를 누르면 보입니다.";
-    var SHARE_CAP = "<b>비용(비중)</b>은 그 달 <b>전 채널 광고비 합계 대비 각 채널의 몫</b>(VAT 제외)입니다 — ② 광고비 소진 비중과 같은 원천을 25년 1월부터 선으로 이어, 채널 비중이 옮겨 간 흐름을 봅니다. 합계는 늘 100%라 선에서 뺐습니다. " +
+    var COST_CAP = "<b>비용</b>은 채널별 <b>월 광고비(VAT 제외)</b>로, 성과표 · 광고비 소진 비중과 같은 값입니다. 진한 선이 합계이고, 「부가 설명」을 켜면 25년 상반기 월평균(점선) · 26년 상반기 월평균(초록 구간)과 <b>진행 중인 달의 월말 예상(지금까지 ÷ 경과일 × 그 달 일수)</b>이 점선 · 빈 점으로 함께 보입니다. 「세부 수치」를 켜면 달마다 금액을 점 위에 적습니다. 히트맵은 채널마다 자기 기간 안에서 색이 진해집니다. 소액 몰은 금액이 작아 선 차트에서는 기본으로 꺼 두었습니다 — 범례를 누르면 보입니다.";
+    var SHARE_CAP = "<b>비용(비중)</b>은 그 달 <b>전 채널 광고비 합계 대비 각 채널의 몫</b>(VAT 제외)입니다 — ② 광고비 소진 비중과 같은 원천을 25년 1월부터 선으로 이어, 채널 비중이 옮겨 간 흐름을 봅니다. 합계는 늘 전체라 선에서 뺐습니다. " +
       "진행 중인 달도 지금까지의 누적끼리 나눈 비중이라 월말까지 크게 흔들리지 않습니다. 「세부 수치」를 켜면 달마다 비중을 점 위에 적고, 히트맵 칸의 숫자는 <b>%</b>입니다. 소액 몰은 선 차트에서 기본으로 꺼 두었습니다 — 범례를 누르면 보입니다.";
     var BRAND_CAP = "<b>브랜드 키워드</b>는 그 달 <b>채널 광고비 중 브랜드 키워드에 쓴 몫</b>입니다 — 위 <b>① 브랜드 키워드 의존도</b>와 같은 원천 · 같은 계산을 25년 1월부터 선으로 이어, 운영 전제 ①(브랜드 키워드 의존도 낮추기)의 흐름을 ROAS · 비용과 한 화면에서 번갈아 봅니다. " +
       "네이버는 쇼핑검색 · 파워링크의 광고비 가중 비중, <b>진한 선은 네 채널(쿠팡 1P · 3P · 쇼핑검색 · 파워링크) 합계</b>이고 합계에는 <b>윙 NCA · 네이버 GFA 광고비도 브랜드 0 으로</b> 넣었습니다(키워드 입찰이 없는 비브랜드 광고비). 비마트 · 이지웰 · 컬리 · 에이블리는 키워드 원천이 없어 이 지표에서는 뺐습니다. 「부가 설명」을 켜면 25 · 26 상반기 평균과 개선 폭(%p)이, 「세부 수치」를 켜면 달마다 비중이 보이고, 히트맵 칸의 숫자는 <b>%</b>입니다.";
     var RSHARE_CAP = "<b>매출(비중)</b>은 그 달 <b>전 채널 내부 전환매출 합계 대비 각 채널의 몫</b>입니다 — 성과표와 같은 내부 기준 매출(VAT 제외 · 수수료 차감)이라, 수수료가 큰 몰(로켓 · 비마트 · 컬리)은 거래액보다 몫이 작게 잡힙니다. <b>비용(비중)과 번갈아 보면</b> 광고비를 쓴 만큼 매출 몫을 가져오는 채널과 그렇지 못한 채널이 드러납니다. " +
-      "네이버는 쇼핑검색 · GFA · 파워링크 · 기타(메타 등) 합, 광고비가 0 인 달(미집행)은 비워 둡니다. 진행 중인 달은 지금까지의 누적끼리 나눈 비중입니다. 합계는 늘 100%라 선에서 뺐고, 히트맵 칸의 숫자는 <b>%</b>입니다. 소액 몰은 선 차트에서 기본으로 꺼 두었습니다 — 범례를 누르면 보입니다.";
+      "네이버는 쇼핑검색 · GFA · 파워링크 · 기타(메타 등) 합, 광고비가 0 인 달(미집행)은 비워 둡니다. 진행 중인 달은 지금까지의 누적끼리 나눈 비중입니다. 합계는 늘 전체라 선에서 뺐고, 히트맵 칸의 숫자는 <b>%</b>입니다. 소액 몰은 선 차트에서 기본으로 꺼 두었습니다 — 범례를 누르면 보입니다.";
 
-    var ROAS_HEAT_CAP = "<b>히트맵</b>은 채널(줄) × 달(칸)의 내부 ROAS를 색으로 보여 줍니다 — 채널마다 자기 21개월 범위 안에서 진해지고(진할수록 높음), 칸에 마우스를 올리면 같은 줄 · 같은 열과 전분기 · 전년 동월이 십자로 겹칩니다. 선 차트에서 꺼 둔 소액 몰(비마트 · 이지웰 · 컬리 · 에이블리 · 토스쇼핑 · 카카오 · G마켓)도 처음부터 보입니다.";
+    var ROAS_HEAT_CAP = "<b>히트맵</b>은 채널(줄) × 달(칸)의 내부 ROAS를 색으로 보여 줍니다 — 채널마다 자기 기간 안에서 진해지고(진할수록 높음), 칸에 마우스를 올리면 같은 줄 · 같은 열과 전분기 · 전년 동월이 십자로 겹칩니다. 선 차트에서 꺼 둔 소액 몰(비마트 · 이지웰 · 컬리 · 에이블리 · 토스쇼핑 · 카카오 · G마켓)도 처음부터 보입니다.";
     var BCPC_CAP = '<b>브랜드 CPC</b>는 그 채널 <b>브랜드 키워드 광고비 ÷ 브랜드 키워드 클릭수</b>입니다(원). 브랜드 키워드 지표와 같은 원천 · 같은 줄에서 셉니다 — 네이버는 쇼핑검색 · 파워링크, 합계는 네 채널 기준이고, 묶을 때는 광고비와 클릭을 각각 더한 뒤 나눠 셉니다(CPC 를 평균 내면 틀립니다). 네이버 광고비는 VAT 를 뺀 값입니다. 브랜드 키워드를 가를 수 없는 매체(쿠팡 NCA · 네이버 GFA · 기타 · 비마트 · 이지웰 · 컬리 · 에이블리)는 회색 취소선으로 남습니다. 히트맵 칸의 숫자는 <b>원</b>입니다.';
     function capOf(k) { return k === "davg" ? DAVG_CAP : k === "cost" ? COST_CAP : k === "share" ? SHARE_CAP : k === "rshare" ? RSHARE_CAP : k === "brand" ? BRAND_CAP : k === "bcpc" ? BCPC_CAP : (roasMode === "heat" ? ROAS_HEAT_CAP : ROAS_CAP); }
+    var REV_CAP = "<b>전환매출</b>은 채널별 월 <b>내부 전환매출(VAT 제외 · 수수료 차감)</b>로, 매체별 성과 표와 같은 값입니다. 진한 선이 합계이고, 「세부 수치」를 켜면 달마다 금액을 점 위에 적습니다. 히트맵은 채널마다 자기 기간 안에서 색이 진해집니다. 소액 몰은 금액이 작아 선 차트에서는 기본으로 꺼 두었습니다 — 범례를 누르면 보입니다.";
+    var PROD_CAP = {
+      roas: "<b>ROAS</b>는 품목이 붙는 광고의 내부 전환매출 ÷ 광고비입니다. ",
+      cost: "<b>비용</b>은 품목이 붙는 광고의 광고비(VAT 제외)만 더한 값이라, 매체별 성과의 합계보다 작습니다. ",
+      rev: "<b>전환매출</b>은 품목이 붙는 광고의 내부 전환매출(VAT 제외 · 수수료 차감)입니다. ",
+      davg: "<b>비용(일평균)</b>은 품목이 붙는 광고비를 그 칸의 날 수로 나눈 값입니다. 진행 중인 칸은 지금까지 지난 날 수로 나눕니다. ",
+      share: "<b>비용(비중)</b>은 품목이 붙는 광고비 합계에서 그 줄이 차지하는 몫입니다. 합계 줄은 늘 전체라 선에서 뺐습니다. ",
+      rshare: "<b>매출(비중)</b>은 품목이 붙는 광고의 내부 전환매출 합계에서 그 줄이 차지하는 몫입니다. 합계 줄은 늘 전체라 선에서 뺐습니다. "
+    };
+    function headTidy() {
+      var h = $("roasH3"); if (!h) return;
+      h.textContent = h.textContent.replace(/^(?:월별|분기별) /, quarterOn ? "분기별 " : "월별 ").replace(/\((?:전 채널|품목이 붙는 광고) 합계 대비\)/, prodOn() ? "(품목이 붙는 광고 합계 대비)" : "(전 채널 합계 대비)");
+    }
+    function brandSay(s) { return s.replace("A브랜드와 B브랜드만 셉니다", "외부몰의 " + (bvOn() && ((grpOn ? GRP_SERIES : CAT_SERIES) || {}).bv === BRAND_VIEW ? BRAND_VIEW : "A브랜드와 B브랜드") + "만 셉니다(「자사몰」을 골라도 같음)"); }
+    function capAll() {
+      var k = roasMetric, heat = roasMode === "heat", unit = k === "davg" ? "만원" : k === "cost" || k === "rev" ? "백만원" : "";
+      return (heat && unit ? "히트맵 칸 숫자의 단위는 <b>" + unit + "</b>입니다. " : "") + (prodOn() ?
+        (PROD_CAP[k] || "") + (k === "rev" || k === "roas" || k === "rshare" ? SKU_CAP : "") + (heat ? "히트맵은 줄마다 자기 기간 안에서 색이 진해집니다. " : "") + brandSay(grpOn ? GRP_CAP : CAT_CAP) :
+        (detailOn ? DETAIL_CAP : "") + (k === "rev" ? REV_CAP : capOf(k)));
+    }
     function setMetric(k) {
       roasMetric = k;
       Array.prototype.forEach.call($("roasMetric").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", String(x.dataset.k === k)); });
       $("roasH3").textContent = k === "rev" ? "월별 전환매출" : k === "cost" ? "월별 광고비(VAT 제외)" : k === "davg" ? "하루 평균 광고비(VAT 제외)" : k === "share" ? "월별 광고비 비중(전 채널 합계 대비)" : k === "rshare" ? "월별 내부 전환매출 비중(전 채널 합계 대비)" : k === "brand" ? "월별 브랜드 키워드 의존도(채널 광고비 중 브랜드 키워드 몫)" : k === "bcpc" ? "월별 브랜드 키워드 CPC(브랜드 키워드 광고비 ÷ 클릭수)" : "월별 내부 기준 ROAS";
-      if ($("roasCap")) $("roasCap").innerHTML = capOf(k);
+      headTidy();
+      if ($("roasCap")) $("roasCap").innerHTML = capAll();
       buildTable();
       draw();
     }
@@ -8450,7 +8776,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       Array.prototype.forEach.call($("roasMode").querySelectorAll("button"), function (x) {
         x.setAttribute("aria-pressed", String(x === bm));
       });
-      if ($("roasCap")) $("roasCap").innerHTML = capOf(roasMetric);
+      if ($("roasCap")) $("roasCap").innerHTML = capAll();
       draw();
     });
 
@@ -8523,13 +8849,13 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     function buildTable() {
       var S = baseRows();
       calcRoasRange();
-      var cost = roasMetric === "cost", share = isShr(), rsh = roasMetric === "rshare";
+      var cost = roasMetric === "cost" || roasMetric === "rev" || roasMetric === "davg", share = isShr(), rsh = roasMetric === "rshare";
       var costRange = {}; if (cost || share) S.forEach(function (s, si) { costRange[si] = heatRange(vals(s)); });
       if (roasMetric === "bcpc") {
         var KS2 = S.filter(bkHas), kRange = {}; KS2.forEach(function (s) { kRange[s.key] = heatRange(vals(s)); });
         $("roasData").innerHTML = '<table><thead><tr><th scope="col">월</th>' + KS2.map(function (s) { return '<th scope="col">' + (s.total ? totalName() : s.key) + '</th>'; }).join("") + '</tr></thead><tbody>' +
           months.map(function (m, i) {
-            return '<tr><td>' + MONTHS[i].slice(2, 4) + '년 ' + m + '</td>' + KS2.map(function (s) {
+            return '<tr><td>' + (quarterOn ? m.replace(" ", "년 ") : MONTHS[i].slice(2, 4) + '년 ' + m) + '</td>' + KS2.map(function (s) {
               var cv = vals(s)[i]; if (cv === null) return '<td>—</td>';
               var pv = null; for (var j = i - 1; j >= 0; j--) { if (vals(s)[j] !== null) { pv = vals(s)[j]; break; } }
               var dd = pv ? (cv / pv - 1) * 100 : null;
@@ -8542,7 +8868,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         var BS = S.filter(bkHas), bRange = {}; BS.forEach(function (s) { bRange[s.key] = heatRange(vals(s)); });
         $("roasData").innerHTML = '<table><thead><tr><th scope="col">월</th>' + BS.map(function (s) { return '<th scope="col">' + (s.total ? totalName() : s.key) + '</th>'; }).join("") + '</tr></thead><tbody>' +
           months.map(function (m, i) {
-            return '<tr><td>' + MONTHS[i].slice(2, 4) + '년 ' + m + '</td>' + BS.map(function (s) {
+            return '<tr><td>' + (quarterOn ? m.replace(" ", "년 ") : MONTHS[i].slice(2, 4) + '년 ' + m) + '</td>' + BS.map(function (s) {
               var cv = vals(s)[i]; if (cv === null) return '<td>—</td>';
               var pv = null; for (var j = i - 1; j >= 0; j--) { if (vals(s)[j] !== null) { pv = vals(s)[j]; break; } }
               var dd = pv === null ? null : (cv - pv) * 100;
@@ -8555,7 +8881,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         $("roasData").innerHTML = '<table><thead><tr><th scope="col">월</th>' +
           S.map(function (s) { return '<th scope="col">' + (s.total ? (rsh ? "전 채널 매출" : "전 채널 광고비") + scopeTag() : s.key) + '</th>'; }).join("") + '</tr></thead><tbody>' +
           months.map(function (m, i) {
-            return '<tr><td>' + MONTHS[i].slice(2, 4) + '년 ' + m + '</td>' + S.map(function (s, si) {
+            return '<tr><td>' + (quarterOn ? m.replace(" ", "년 ") : MONTHS[i].slice(2, 4) + '년 ' + m) + '</td>' + S.map(function (s, si) {
               if (s.total) return '<td>' + money((rsh ? TOT_REV[i] : TOT_COST[i]) || 0) + '</td>';
               var cv = vals(s)[i]; if (cv === null) return '<td>—</td>';
               var pv = null; for (var j = i - 1; j >= 0; j--) { if (vals(s)[j] !== null) { pv = vals(s)[j]; break; } }
@@ -8568,7 +8894,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       $("roasData").innerHTML = '<table><thead><tr><th scope="col">월</th>' +
         S.map(function (s) { return '<th scope="col">' + nameOf(s) + '</th>'; }).join("") + '</tr></thead><tbody>' +
         months.map(function (m, i) {
-          return '<tr><td>' + MONTHS[i].slice(2, 4) + '년 ' + m + '</td>' + S.map(function (s, si) {
+          return '<tr><td>' + (quarterOn ? m.replace(" ", "년 ") : MONTHS[i].slice(2, 4) + '년 ' + m) + '</td>' + S.map(function (s, si) {
             if (!cost) {
               if (s.v[i] === null) return '<td>—</td>';
               return heatTd(s.v[i], roasRange[si], '<span class="cv">' + pr(s.v[i]) + '</span>' + momCell(s, i));
@@ -11706,7 +12032,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
         '<div><span class="l">기간 광고비</span><span class="v">' + compact(sumC) + '<small>원</small></span><span class="m">' + (list.length - 1) + '개 카테고리</span></div>',
         '<div><span class="l">내부 전환매출</span><span class="v">' + compact(sumR) + '<small>원</small></span><span class="m">VAT 제외 · 수수료 차감</span></div>',
         '<div><span class="l">평균 ROAS</span><span class="v">' + (sumE > 0 ? pr(sumR / sumE) : "—") + '</span><span class="m">광고비 가중</span></div>',
-        '<div><span class="l">최대 카테고리</span><span class="v">' + fx(top.tot / sumC * 100, 1) + '<small>%</small></span><span class="m">' + top.cat + '</span></div>',
+        '<div><span class="l">최대 카테고리</span><span class="v">' + (sumC > 0 ? fx(top.tot / sumC * 100, 1) : "—") + '<small>%</small></span><span class="m">' + (sumC > 0 ? top.cat : "") + '</span></div>',
         '<div><span class="l">표시 커버리지</span><span class="v">' + (allTot > 0 ? fx(sumC / allTot * 100, 1) : "—") + '<small>%</small></span><span class="m">전체 ' + allCount + '개 중 ' + (list.length - 1) + '개</span></div>'
       ].join("");
 
@@ -14265,7 +14591,7 @@ header.masthead ~ .topgrid { margin-top: -4px; }
       h = view === "pie" && A.pos.length ? '<div class="pmccat-pie"><div class="pmccat-pc"></div>' + listC + '</div>' : listC;
       var diff = Math.round(A.posT + A.negT - per);
       h += '<p class="pmccat-foot">품목 ' + A.pos.length + '개 · 품목 합계 ' + man(A.posT + A.negT) + (A.negT ? "(조정분 " + man(A.negT) + " 포함 — 비중은 양수만)" : "") + (Math.abs(diff) > 1 ? ' · <b style="color:#b02f2f">기간 PMC 와 ' + man(diff) + ' 차이</b>' : " = 기간 PMC") +
-        '. 품목은 A브랜드 · B브랜드은 쿠팡 광고 옵션ID의 품목(품목 분류표), 타 브랜드은 쿠팡 세부카테고리입니다.' + (skuOk ? " 품목을 누르면 상품별로 펼칩니다." : HAS_SKU && !EXT[pst.brand] ? " 상품별 펼치기는 " + SKU_D + " 부터의 기간만 됩니다." : "") + '</p>';
+        '. 품목은 A브랜드 · B브랜드는 쿠팡 광고 옵션ID의 품목(품목 분류표), 타 브랜드는 쿠팡 세부카테고리입니다.' + (skuOk ? " 품목을 누르면 상품별로 펼칩니다." : HAS_SKU && !EXT[pst.brand] ? " 상품별 펼치기는 " + SKU_D + " 부터의 기간만 됩니다." : "") + '</p>';
       body.innerHTML = h;
       if (view === "pie" && A.pos.length) body.querySelector(".pmccat-pc").appendChild(pieSvg(A.pos.map(function (o, i) { return { key: "c" + o.c, id: o.c, v: o.v, nm: PMC.cats[o.c], color: colsC[i] }; }), A.posT, function (o) { if (skuOk) { pst.catOpen = pst.catOpen === o.id ? null : o.id; renderCat(); } }));
     }
@@ -15405,9 +15731,10 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     function place() {
       var on = box.querySelector('button[aria-pressed="true"]');
       if (!on || !on.offsetWidth) { t.style.opacity = "0"; return; }
+      var w = on.offsetWidth, x = on.offsetLeft;
       t.style.opacity = "1";
-      t.style.width = on.offsetWidth + "px";
-      t.style.transform = "translateX(" + on.offsetLeft + "px)";
+      t.style.width = w + "px";
+      t.style.transform = "translateX(" + x + "px)";
     }
     function snapPlace() { t.classList.add("snap"); place(); requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.remove("snap"); }); }); }
     box.__place = snapPlace;
@@ -16073,7 +16400,8 @@ header.masthead ~ .topgrid { margin-top: -4px; }
     { c: "g1", n: "성과 개요", items: [
       ["go-kpi",   "기간 소진 현황"],
       ["go-media", "매체별 성과"],
-      ["go-ops",   "운영 구조 모니터"]
+      ["go-ops",   "운영 구조 모니터"],
+      ["go-split", "매출 증감 원인"]
     ] },
     { c: "g2", n: "추이 · 페이스", items: [
       ["go-trend", "ROAS · 비용 추이"],
@@ -18286,26 +18614,36 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   var MASK = "\u2022\u2022\u2022";
 
   var VIDEO = /[?&#]video/.test(location.href);
-  function scramble(m) {
-    var h = 2166136261; for (var i = 0; i < m.length; i++) { h ^= m.charCodeAt(i); h = Math.imul(h, 16777619); }
-    var first = true;
-    return m.replace(/\d/g, function () { h = Math.imul(h ^ (h >>> 13), 1274126177); var d = (h >>> 0) % 10; if (first) { first = false; if (d === 0) d = 1 + ((h >>> 5) % 9); } return String(d); });
+  function scramble(m, u) {
+    var x = num(m), k = u === "억" ? 1e8 : u === "만" ? 1e4 : u === "%" ? 0.01 : 1, d = (m.split(".")[1] || "").length, y, z;
+    if (!(x > 0) || /^0\d/.test(m)) return m;
+    y = Math.pow(x * k, 0.999) / k; if (k > 1 && x >= 1 && y < 1) y = 1;
+    z = y.toFixed(d).split("."); if (/,/.test(m)) z[0] = z[0].replace(/\B(?=(?:\d{3})+$)/g, ","); return z.join(".");
+  }
+  function unitOf(t) { return (/^\s?(억|만|%)/.exec(t || "") || ["", ""])[1]; }
+  function unitNext(n) {
+    var p = n && /\d\s*$/.test(n.nodeValue) ? n.nextSibling || (/^(?:b|span|strong|em|i|tspan)$/i.test(n.parentNode.nodeName) ? n.parentNode.nextSibling : null) : null;
+    return p ? unitOf(p.textContent) : "";
+  }
+  function onAxis(s, el) {
+    var c = el && el.nodeName === "text" ? " " + (el.getAttribute("class") || "") + " " : "";
+    return / (?:tick|axnum) /.test(c) && !/ (?:vlabel|vlast|dtick|mlbl|dlabel|seglabel) /.test(c) && /^\s*[−-]?[\d,.]+\s?(?:억|만|%p?|원|배)?\s*$/.test(s);
   }
   var RE = /(\d{4}-\d{1,2}(?:-\d{1,2})?)|(\d{1,2}\/\d{1,2}(?:\/\d{1,2})?)|(\d{2}\.\d{1,2}(?=\s?월))|((?:최근|상위|하위|최대)\s?\d+(?![\d,.]*\s?(?:억|만|원)))|(\d[\d,]*(?:\.\d+)?)/g;
   var KEEP_AFTER = /^\s?(?:년|월|일|주|개월|개|채널|요일|분기|건|행|열|곳|종|시)/;
   var RULE_AFTER = /^%\s?(?:미|초|이)/;
   var UNIT_AFTER = /^\s?(?:원|만|억|%|배|x|X)/;
-  function maskText(s) {
+  function maskText(s, h) {
     if (!s || !/\d/.test(s)) return s;
     return s.replace(RE, function (m, iso, sl, yy, ui, num, off) {
       if (!num) return m;
-      var after = s.slice(off + m.length, off + m.length + 3);
+      var after = (VIDEO && h ? s + h : s).slice(off + m.length, off + m.length + 3);
       var before = off > 0 ? s.charAt(off - 1) : "";
       if (/^[A-WYZa-wyz]/.test(after) || /[A-Za-z]/.test(before)) return m;
       if (!/[,.]/.test(m) && KEEP_AFTER.test(after)) return m;
       if (!/[,.]/.test(m) && m.length <= 2 && RULE_AFTER.test(after)) return m;
       if (/^202[4-7]$/.test(m) && !UNIT_AFTER.test(after)) return m;
-      return VIDEO ? (/^100(?:\.0+)?$/.test(m) && (m.length > 3 || after.charAt(0) === "%") ? "9" + scramble("7" + m.slice(3)) : scramble(m)) : MASK;
+      return VIDEO ? scramble(m, unitOf(after)) : MASK;
     });
   }
   function skip(node) {
@@ -18320,7 +18658,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   function doText(n) {
     if (skip(n)) return;
     if (VIDEO && done && done.has(n) && n.__v === n.nodeValue) return;
-    var v = n.nodeValue, m = fitText(v, n.parentNode);
+    var v = n.nodeValue, m = fitText(v, n.parentNode, n);
     if (m !== v) n.nodeValue = m;
     if (VIDEO && done) { done.add(n); n.__v = n.nodeValue; }
   }
@@ -18376,17 +18714,15 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   }
   function each(o, fn) { for (var k in o) o[k][0].forEach(function (x) { fn(k, x, o[k][1], o[k][2]); if (/^0/.test(x)) { fn(k, "▲" + x, o[k][1], o[k][2]); fn(k, "▼" + x, o[k][1], o[k][2]); } }); }
 
-  function spread(s, a, b) { var h = 2166136261, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 1274126177); h = Math.imul(h ^ (h >>> 13), 16777619); return a * Math.pow(b / a, ((h ^ (h >>> 16)) >>> 0) / 4294967296); }
+  function spread(s, a, b) { var h = 2166136261, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 1274126177); h = Math.imul(h ^ (h >>> 13), 16777619); return a * Math.pow(b / a, ((h ^ (h >>> 16)) >>> 0) / 65536 / 65536); }
   function split(t, L, w, o, min) {
     var W = 0, s = 0, e = null; L.forEach(function (x) { W += x[w]; if (x[w] > 0 && (!e || x[w] > e[w])) e = x; });
     L.forEach(function (x) { x[o] = x[w] > 0 ? Math.max(min, Math.round(t * x[w] / W)) : 0; s += x[o]; }); if (e) e[o] = Math.max(min, e[o] + t - s);
   }
   function fill(c, v, L) {
-    var W = 0, P = 0; L.forEach(function (x) { W += x.w; }); L.forEach(function (x) { if (x.w > 0) x.w = Math.max(x.w, W * (c < 1e6 ? 0.03 : 0.004) * spread(x.id + "|min", 0.6, 1.9)); }); W = 0; L.forEach(function (x) { W += x.w; if (x.f > 0) P += x.w; });
-    if (P > 0 && P < W * 0.4) L.forEach(function (x) { if (x.f > 0) x.w *= (W - P) / P / 1.5; });
     split(c, L, "w", "c", 1); L.forEach(function (x) { x.y = x.c * x.f; }); split(v, L, "y", "v", 0); L.forEach(function (x) { x.r = x.c > 0 ? x.v / x.c * 100 : 0; });
   }
-  function item(x, id, m, a, b) { var t = shown(x); return { x: x, id: id, w: t && !t.z && x.cost > 0 ? t.c : 0, f: x.rev > 0 ? spread(id, a, b) * spread(id + m, 0.88, 1.14) : 0 }; }
+  function item(x, id, m, a, b) { var t = shown(x); return { x: x, id: id, w: t && !t.z && x.cost > 0 ? num(maskText(comma(Math.round(x.cost)))) : 0, f: t && !t.z && x.rev > 0 ? num(maskText((x.roas * 100).toFixed(1), "%")) : 0 }; }
   function outside(x) { return /합계 밖/.test(x.x.plat || ""); }
   function plus(L) { var c = 0, v = 0; L.forEach(function (x) { c += x.c; v += x.v; }); return { c: c, v: v, r: c > 0 ? v / c * 100 : 0 }; }
   function grid(q, i) {
@@ -18394,7 +18730,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     var p = q.p, t = q.s[i], m = "|" + p.months[i], g = q.G[i] = { n: {}, k: {} }, O;
     g.L = p.nets(i).map(function (x) { var y = item(x, x.name, m, 0.62, 1.65); y.raw = x.budget / 1e4; return y; }); O = g.L.filter(outside);
     fill(Math.round(t.c), Math.round(t.v), g.L.filter(function (x) { return !outside(x); }));
-    O.forEach(function (x) { x.c = Math.round(x.w); x.v = Math.round(x.c * (t.z ? 500 : t.r) * x.f / 100); x.r = x.c > 0 ? x.v / x.c * 100 : 0; });
+    O.forEach(function (x) { x.c = Math.round(x.w); x.v = Math.round(x.c * x.f / 100); x.r = x.c > 0 ? x.v / x.c * 100 : 0; });
     g.kk = plus(O); g.all = plus([{ c: Math.round(t.c), v: Math.round(t.v) }, g.kk]);
     g.L.forEach(function (x) {
       g.n[x.x.name] = x; if (!p.chan || !(x.x.keys && x.x.keys.length > 1)) return;
@@ -18404,7 +18740,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   }
   function share(L, own, tot, e) {
     var U = Math.round(tot / 1e4), f = 0, h = 0, R = L.filter(function (x) { var y = own(x); if (y > 0) { x.b = y * 1e4; f += y; } return !(y > 0); });
-    R.forEach(function (x) { x.h = (x.c || tot * 0.02) / spread(x.id + "|e", 0.75, 1.3); h += x.h; });
+    R.forEach(function (x) { x.h = x.raw > 0 ? x.raw * 100 * (e || 50) : (x.c || tot * 0.02) / spread(x.id + "|e", 0.75, 1.3); h += x.h; });
     split(f && U - f < U * 0.2 ? Math.round(h / (e || 50) * 100 / 1e4) : U - f, R, "h", "u", 1); R.forEach(function (x) {
       var y = null, d; if (!(x.raw >= 10) || x.u !== Math.round(x.raw)) return; R.forEach(function (z) { if (z !== x && (!y || z.u > y.u)) y = z; });
       if (y) { d = Math.max(1, Math.round(x.u * 0.03)); if (y.u - d > 0 && y.u - d !== Math.round(y.raw)) { x.u += d; y.u -= d; } }
@@ -18419,7 +18755,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     try {
       var s = [], i, mi = p.mi, f = p.fmt, C = {}, R = {}, q = { p: p, s: s, C: C, R: R, G: [] };
       ["cost", "rev", "roas", "exec", "bdep", "ncore", "tot", "sum", "pace"].forEach(function (k) { C[k] = { d: {} }; });
-      var pct = function (x) { return x === null || x === undefined || !isFinite(x) ? null : { raw: x, v: num(maskText(x.toFixed(1))) }; };
+      var pct = function (x) { return x === null || x === undefined || !isFinite(x) ? null : { raw: x, v: num(maskText(x.toFixed(1), "%")) }; };
       for (i = 0; i <= p.latest; i++) {
         s[i] = shown(p.total(i)); if (!s[i]) continue;
         s[i].bd = pct(p.brandDep && p.brandDep(i)); s[i].nc = pct(p.nonCore && p.nonCore(i));
@@ -18440,17 +18776,17 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       if (p.isPartial) C.pace.d[p.normal.toFixed(1) + "%"] = q.nor(mi).toFixed(1) + "%";
       var g = grid(q, mi), L = g ? g.L.filter(function (x) { return x.x.budget > 0; }) : [], own = function (x) { var y = +TYPED["|net:" + x.id]; return y * 1e4 === x.x.budget ? y : 0; };
       if (p.budTotal > 0) {
-        var e = q.e = num(maskText(p.execRate.toFixed(1))), I = L.filter(function (x) { return !outside(x); }), sp = plus(I).c, bt, was = 0, r1 = function (n) { return (n / p.budTotal * 100).toFixed(1); }; if (sp && c && r1(p.budSpent) === r1(c.t.cost)) sp = Math.round(c.c);
+        var e = q.e = num(maskText(p.execRate.toFixed(1), "%")), I = L.filter(function (x) { return !outside(x); }), sp = plus(I).c, bt, was = 0, r1 = function (n) { return (n / p.budTotal * 100).toFixed(1); }; if (sp && c && r1(p.budSpent) === r1(c.t.cost)) sp = Math.round(c.c);
         if (!sp) { e = q.e = 0; C.exec.d["0"] = "0"; C.exec.d["0.0"] = "0.0"; C.exec.d["0.0%"] = "0.0%"; }
         bt = sp > 0 && e > 0 ? sp / e * 100 : won(maskText(f.compact(p.budTotal)));
         C.exec.d[f.compact(p.budSpent)] = short(sp); C.exec.d[f.compact(p.budTotal)] = T.d[f.compact(p.budTotal)] = short(bt);
         if (c) T.d[(c.t.cost / p.budTotal * 100).toFixed(1) + "%"] = (c.c / bt * 100).toFixed(1) + "%";
         if (mi) p.nets(mi - 1).forEach(function (x) { if (x.budget > 0 && !/합계 밖/.test(x.plat || "")) was += x.cost || 0; });
         q.bt = bt; share(I, own, bt, e);
-        if (b) q.de = arrow(e - (was ? num(maskText((was / p.budTotal * 100).toFixed(1))) : 0), 1, "%p");
+        if (b) q.de = arrow(e - (was ? num(maskText((was / p.budTotal * 100).toFixed(1), "%")) : 0), 1, "%p");
         if (p.isPartial && p.proj) C.exec.d[p.proj.toFixed(1) + "%"] = (e / q.nor(mi) * 100).toFixed(1) + "%";
       } else C.exec.d["0"] = "0", C.exec.d["0.0%"] = "0.0%";
-      L.filter(outside).forEach(function (x) { x.b = own(x) * 1e4 || (x.c ? Math.max(1, Math.round(x.c / (q.e || 50) * 100 / spread(x.id + "|e", 0.75, 1.3) / 1e4)) * 1e4 : won(maskText(f.compact(x.x.budget)))); x.e = x.b > 0 ? x.c / x.b * 100 : 0; });
+      L.filter(outside).forEach(function (x) { x.b = own(x) * 1e4 || won(maskText(f.compact(x.x.budget))); x.e = x.b > 0 ? x.c / x.b * 100 : 0; });
       SH = q;
     } catch (e) { SH = null; }
     return SH;
@@ -18475,15 +18811,17 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     if (n !== c) el.setAttribute("class", n);
     if (/(good|crit)-ink/.test(el.getAttribute("fill"))) el.setAttribute("fill", INK[up ? 0 : 1]);
   }
-  function fitText(s, el) {
-    var bx = VIDEO && s && /\d/.test(s) && el && el.closest && el.closest("#go-brand, #modalBody"); if (bx) { BDIRTY = true; if (bx.id === "go-brand") el.__m = maskText(s); }
-    var P = VIDEO && s && /\d/.test(s) ? place(el) : null, D = P && P.d; if (!D) return maskText(s);
+  function fitText(s, el, n) {
+    if (VIDEO && onAxis(s, el)) return s;
+    var h = VIDEO ? unitNext(n) : "";
+    var bx = VIDEO && s && /\d/.test(s) && el && el.closest && el.closest("#go-brand, #modalBody"); if (bx) { BDIRTY = true; if (bx.id === "go-brand") el.__m = maskText(s, h); }
+    var P = VIDEO && s && /\d/.test(s) ? place(el) : null, D = P && P.d; if (!D) return maskText(s, h);
     var hit = [], t = s.replace(/[▲▼]?\d[\d,]*(?:\.\d+)?(?:억|만|%p|%)?/g, function (x) {
       if (!Object.prototype.hasOwnProperty.call(D, x)) return x;
       if (/[▲▼]/.test(x) && /[▲▼]/.test(D[x])) { if (x.charAt(0) !== D[x].charAt(0)) flip(el); if (el.nodeName === "TD" && el.style.color) el.style.color = INK[D[x].charAt(0) === "▲" ? 1 : 0]; }
       hit.push(D[x]); return "\ue000";
     });
-    t = maskText(t);
+    t = maskText(t, h);
     return hit.length ? t.replace(/\ue000/g, function () { return hit.shift(); }) : t;
   }
   function fitTip(tt) {
@@ -18518,7 +18856,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   }
   function fitInput(t) {
     if (t.__fit || t === document.activeElement) return;
-    var g = t.type === "number" ? goal(t.dataset.row || t.dataset.t || "") : null, k = t.dataset.key || t.dataset.b; if (k && SH && SH.B && SH.B[k] > 0) g = comma(SH.B[k] / 1e4);
+    var o = t.type === "number" ? num(t.value && TYPED[cell(t)] !== plain(t.value) ? t.value : t.placeholder) : 0, g = o > 0 ? String(Math.max(10, Math.round(o * 0.097) * 10)) : null, k = t.dataset.key || t.dataset.b; if (k && SH && SH.B && SH.B[k] > 0) g = comma(SH.B[k] / 1e4);
     if (g && t.type === "number" && (g === t.value || g === t.placeholder)) g = String(+g + 10);
     t.__fit = true; if (t.value && TYPED[cell(t)] !== plain(t.value)) { t.__was = t.value; t.value = t.__now = g || maskText(t.value); }
     if (/\d/.test(t.placeholder)) t.placeholder = g || maskText(t.placeholder);
@@ -18550,7 +18888,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       share(S, mine, n.b > 0 && n.S.every(function (o) { return o.has || !o.c; }) ? n.b : plus(S).c / (n.e || q.e || 50) * 100 || 1e6, n.e || q.e); S.forEach(function (o) { q.B[o.key] = o.b; });
     });
     var kb = 0, kc = 0; g.L.filter(outside).forEach(function (x) { if (x.b > 0) { kb += x.b; kc += x.c; } }); g.kk.b = kb; g.kk.e = kb ? kc / kb * 100 : 0; g.all.b = (q.bt || 0) + kb;
-    level(q); [].forEach.call(document.querySelectorAll("#mediaBody input.tin, #modalBody .btin"), fitInput);
+    [].forEach.call(document.querySelectorAll("#mediaBody input.tin, #modalBody .btin"), fitInput);
     rows.forEach(function (R) {
       var tr = R[0], x = R[1], o = R[2], b = R[3]; tr.__fit = true;
       put(x[2], comma(o.c)); put(x[5], comma(o.v)); put(x[6].querySelector(".val"), pctOf(o.r)); if (b) put(x[7], pctOf(b.r)); wide(x[6].querySelector(".fill"), Math.max(2, o.r / mx * 100));
@@ -18647,9 +18985,9 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   function part(raw, mod) { return (num(maskText(comma(raw))) % mod) / mod; }
   function solve(r, cost) {
     var T = r.T, o = { a: {}, b: {}, N: 0, B: 0, T: T }, ks = Object.keys(r.a).filter(function (k) { return r.a[k] > 0 && r.m[k] > 0; }); if (T === null || !ks.length) return r.B > 0 ? null : o;
-    var B = cost && cost.c > 0 && r.B <= cost.t.cost * 1.0001 ? cost.c * (0.86 + 0.12 * part(r.B, 997)) : num(maskText(comma(r.B))), s = {}, w = {}, t = 0, e = null;
+    var B = cost && cost.c > 0 && r.B <= cost.t.cost * 1.0001 ? Math.min(cost.c, num(maskText(comma(r.B)))) : num(maskText(comma(r.B))), s = {}, w = {}, t = 0, e = null;
     ks.forEach(function (k) { s[k] = T > 80 && r.m[k] < T ? T + (100 - T) * r.m[k] / 100 : r.m[k]; w[k] = num(maskText(comma(r.a[k]))); t += w[k]; });
-    var q = 0, u = 1 - T / 100, lo = r.N > 0 ? 0.5 : 1, hi = r.N > 0 ? 1 - Math.min(0.1, 0.3 * u) : 1; ks.forEach(function (k) { w[k] /= t; q += w[k] * T / s[k]; });
+    var q = 0, u = 1 - T / 100, nb = r.B > 0 ? r.N / r.B : 0, lo = r.N > 0 ? Math.min(0.5, 0.9 * (1 - nb)) : 1, hi = r.N > 0 ? 1 - Math.min(0.1, 0.3 * u, 0.5 * nb) : 1; ks.forEach(function (k) { w[k] /= t; q += w[k] * T / s[k]; });
     if (q > hi || q < lo) {
       var up = q > hi, g = up ? hi : lo, W = 0, c = 0, z; ks.forEach(function (k) { if (e === null || (up ? s[k] > s[e] : s[k] < s[e])) e = k; });
       ks.forEach(function (k) { if (k !== e) { W += w[k]; c += w[k] * T / s[k]; } });
@@ -18685,7 +19023,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       if (!ok) return solve(r, SH.s[i]);
       var f = ok.rows[i], g = ok.m[i], o = { a: {}, b: {}, N: 0, B: 0, T: null }, t = 0; if (!g || r.T === null) return null;
       ks.forEach(function (k) { if (g.a[k] > 0) { o.a[k] = g.a[k]; o.b[k] = g.b[k]; t += g.b[k]; } else if (g.a[k] === 0) o.a[k] = 0; });
-      if (r.N > 0) { var p = 0.2 + 0.6 * part(wing ? r.N : f.N - r.N, 97); o.N = r.N === f.N ? g.N : g.N * (wing ? p : 1 - p); }
+      if (r.N > 0) o.N = f.N > 0 ? g.N * Math.min(1, r.N / f.N) : 0;
       o.B = t + o.N; o.T = o.B > 0 ? brandAll(o) / o.B * 100 : 0; if (!o.B) o.B = num(maskText(comma(r.B))); return o;
     }) };
     if (full) { BFULL.unshift({ rows: rows, m: out.m }); BFULL.length = Math.min(BFULL.length, 9); }
@@ -18815,7 +19153,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
   }
   function fitCards() {
     var box = document.getElementById("kpis"), line = document.getElementById("todayLine"); if (!box || !dict()) return;
-    fitRows(); fitTable(); fitBrand(); yoyWord("mix");
+    fitRows(); fitTable(); fitBrand(); fitSplit(); fitCat4(); fitHeat(); yoyWord("mix");
     var q = SH, df = q.now && q.pre ? q.now.r - q.pre.r : null;
     if (line && !line.hidden) texts(line).forEach(function (n) {
       var s = n.nodeValue;
@@ -18848,6 +19186,32 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       return true;
     });
   }
+  function hold(el) {
+    if (!el) return; texts(el).forEach(function (n) { done.add(n); n.__v = n.nodeValue; });
+    [].forEach.call(el.querySelectorAll("[title]"), function (x) { (x.__ma || (x.__ma = {})).title = x.getAttribute("title"); });
+  }
+  function fitSplit() {
+    var S = window.__dashSplit, a = S && !S.fit && grid(SH, S.prev), b = a && grid(SH, S.mi); if (!b) return;
+    S.draw(function (n, k, m) { var g = m === S.mi ? b : a, x = g.k[k] || g.n[n.name]; return x ? { c: x.c, e: x.c, v: x.v } : { c: 0, e: 0, v: 0 }; });
+    if (window.__dashSplit) window.__dashSplit.fit = true;
+    var w = document.getElementById("splitMore"); if (w && w.querySelector('a[target="_blank"]')) w.insertAdjacentHTML("beforeend", "(브리핑룸 데모는 전체 몰 기준이고 숫자를 바꾼 방식도 달라, 금액이 여기와 다를 수 있습니다)");
+    ["splitHint", "splitSum", "splitBox", "splitMore", "splitCap"].forEach(function (id) { hold(document.getElementById(id)); });
+  }
+  function fitCat4() {
+    var S = window.__dashCat4, p = SH && SH.p, a = S && S.draw && !S.fit && p && grid(SH, p.mi - 1), b = a && grid(SH, p.mi), M = {}, U = {}; if (!b) return;
+    function of(r, k, j) { var g = j === S.J1 ? b : a, u = k + j; return U[u] || (U[u] = g.k[k] || g.n[r[0]] || (p.chan && shown(p.chan(k, j === S.J1 ? p.mi : p.mi - 1))) || { c: 0, v: 0 }); }
+    S.draw(function (r, k, j, f) { var v = r[f][j] || 0; M[k + j + f] = (M[k + j + f] || 0) + v; return v ? 1 : 0; });
+    if (window.__dashCat4) window.__dashCat4.draw(function (r, k, j, f) { var x = of(r, k, j), t = M[k + j + f]; return t > 0 ? (r[f][j] || 0) * (f === 3 ? x.c : x.v) / t : 0; });
+    ["cat4Hint", "cat4Sum", "cat4Box", "cat4Cap"].forEach(function (id) { hold(document.getElementById(id)); });
+    if (window.__dashCat4) window.__dashCat4.fit = true;
+  }
+  function fitHeat() {
+    [].forEach.call(document.querySelectorAll("#roasChart text"), function (x) {
+      if (!x.__w) return; var w = maskText(x.__w), v = num(w) / (x.__m ? 1 : 100), t = /%/.test(w) ? w.replace(/[,%]/g, "") : !isFinite(v) ? "" : x.__m ? comma(v) : v < 10 ? v.toFixed(1) : String(Math.round(v)); x.__w = ""; if (!/^\d/.test(t)) return;
+      setT(x.firstChild, t); x.style.letterSpacing = t.length > 3 && !/\./.test(t) ? "-0.08em" : "";
+    });
+  }
+
   function fitWords() {
     if (!VIDEO || !done) return;
     fitCards();
